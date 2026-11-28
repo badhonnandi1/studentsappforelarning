@@ -339,3 +339,58 @@ Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 1–4 are in
   import cms, so there is no cycle.
 - **Not done:** no `error_triage` review assignments are made for reports. The queue is the
   work list.
+
+## Step 10: media
+
+- **Storage:** MinIO through the S3 API in development and tests (decided 2026-11-28; no
+  real S3 in dev). Checked files live in `S3_BUCKET_CONTENT`
+  (`studyplatform-content-local`) as `media/{uuid7}/{sha256[:16]}`. Uploads stay in
+  `S3_BUCKET_UPLOADS` under the existing owner-scoped key.
+- **Presign purpose `question_media`:** staff only, `content.author` in some scope.
+  - Types: png, jpeg, webp, svg, mp3 and ogg.
+  - Caps: images 1 MB, SVG 200 KB, audio 5 MB.
+  - The POST policy's `content-length-range` uses the type's cap: `UploadPurpose` gained
+    `type_max_bytes` and `limit(content_type)`.
+- **Confirm route (added; §D has none):** `POST /v1/admin/questions/{question_id}/media`
+  takes `{upload_key, alt_text_bn?, alt_text_en?}` and returns 201 `{id, kind, mime, bytes,
+  width, height, alt_text_*, question_version_id, placeholder, url}`. It is idempotent and
+  audited (`cms.media.confirm`). The B9 media library (`/v1/admin/media`) is a different,
+  later feature.
+  - **Question scope:** the route is per question, not per version. A published question being
+    edited has no draft version until the draft becomes one. The row goes on the working
+    version (the open one, else the current one).
+  - **References:** the body refers to `media:{id}`, which resolves against the question's
+    media on any version, so a new version keeps its images without copying rows.
+  - **Transactions:** the S3 read, check and copy run between two short transactions, so no
+    connection waits on storage. A crash between the copy and the insert leaves an
+    unreferenced object under an unguessable key. It is not cleaned up yet.
+  - **Replay:** a replay returns the first response, whose signed URL may have expired.
+    `GET /v1/admin/questions/{id}` now carries a `media` list signed afresh.
+- **Checks** (`qb/internal/services/media.py`):
+  - The bytes must match the extension: magic bytes for images and audio, a parse for SVG.
+  - Images: at most 2,000 px on the longer edge (422 `image_too_large`).
+  - Other failures are 422 `invalid_upload`.
+  - `app/shared/image_header.py` gained WebP (VP8, VP8L and VP8X headers). Nothing is decoded.
+- **SVG sanitiser** (`qb/internal/render/svg_sanitize.py`):
+  - Parsing uses `defusedxml`, so DTDs and entities are refused.
+  - The root must be `<svg>` in the SVG namespace.
+  - Elements and attributes are allow-listed. `script`, `foreignObject`, `image`, `a`,
+    `style`, animation and foreign-namespace metadata are dropped with their children.
+  - Attributes are allow-listed too, so all `on*` handlers go.
+  - `href` must be `#id`, and any `url(...)` must be `url(#id)`.
+  - The `style` attribute is dropped rather than parsed. Presentation attributes cover what
+    question diagrams need.
+  - The cleaned tree is what gets stored.
+  - mypy treats `defusedxml` like openpyxl (`ignore_missing_imports`). Its stubs package
+    would be a new dependency.
+- **Signed GET:** `qb.media_url(storage_key)` returns a presigned GET for
+  `MEDIA_SIGNED_URL_TTL_S` (600). The test checks that the URL works and then expires against
+  MinIO.
+- **Publish check:** in `qb.set_status(... "published")`, every `media:{id}` in the version's
+  text must be media of the same question (422 `media_unknown`). The text checked is the body,
+  stimulus, explanation and options in both languages, plus the CQ subparts. Images and SVGs
+  need `alt_text_bn` (422 `alt_text_required`). There is no route to edit alt text after
+  confirming; re-confirming the upload with alt text adds a row with a new id.
+- **Not done:** the student read path swapping `media:{id}` for signed URLs belongs with
+  the student question reads (B3), using `qb.media_url`. Local bucket creation follows
+  the existing practice (the tests create theirs).

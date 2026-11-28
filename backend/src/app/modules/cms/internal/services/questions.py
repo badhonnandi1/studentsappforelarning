@@ -24,7 +24,7 @@ from app.modules.cms.internal.repositories import assignments as assignments_rep
 from app.modules.cms.internal.repositories import drafts as drafts_repo
 from app.modules.cms.internal.repositories import workflow
 from app.modules.cms.internal.schemas.workflow import PreviewIn
-from app.modules.cms.internal.services import scope, transitions
+from app.modules.cms.internal.services import media, scope, transitions
 from app.modules.cms.internal.services.drafts import question, working_version
 
 EVENT_FIELDS = ("question_version_id", "from_status", "to_status", "actor_id", "note",
@@ -125,6 +125,7 @@ async def detail(session: AsyncSession, actor: Actor, question_id: uuid.UUID) ->
             "question": summary.model_dump(exclude={"versions"}),
             "versions": [v.model_dump() for v in summary.versions],
             "current": current, "workflow": events,
+            "media": await media.listing(session, question_id),
             "draft": None if draft is None else {"payload": draft.payload,
                                                  "updated_at": draft.updated_at},
         }  # fmt: skip

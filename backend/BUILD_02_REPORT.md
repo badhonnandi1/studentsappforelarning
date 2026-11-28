@@ -21,7 +21,7 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 | 7 | Search indexing and query (`b02_12`) | done |
 | 8 | Imports (`b02_08`), including `POST /v1/admin/nodes:import` | done |
 | 9 | Error reports (`b02_11`), SLA job | done |
-| 10 | Media | — |
+| 10 | Media | done |
 | 11 | `b02_13` permissions, authz matrix, OpenAPI snapshot, dev bank seed | — |
 
 ## Decisions and deviations

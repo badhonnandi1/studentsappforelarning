@@ -43,3 +43,12 @@ def test_png_and_jpeg_sizes() -> None:
 )
 def test_rejects_other_or_broken_bytes(data: bytes) -> None:
     assert image_info(data) is None
+
+
+def test_webp_sizes() -> None:
+    from tests.support.media_files import webp_extended, webp_lossless, webp_lossy
+
+    assert image_info(webp_lossy(640, 480)) == ImageInfo("image/webp", 640, 480)
+    assert image_info(webp_lossless(2000, 1)) == ImageInfo("image/webp", 2000, 1)
+    assert image_info(webp_extended(3000, 2001)) == ImageInfo("image/webp", 3000, 2001)
+    assert image_info(b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 14) is None

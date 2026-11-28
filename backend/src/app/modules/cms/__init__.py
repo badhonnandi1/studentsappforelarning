@@ -22,12 +22,14 @@ __all__ = ["CODE", "SCHEMA", "create_error_report", "job_handlers", "periodic_jo
 def routers() -> list[Any]:
     from app.modules.cms.internal.routes import (
         admin_imports,
+        admin_media,
         admin_queues,
         admin_search,
         admin_workflow,
     )
 
-    return [admin_search.router, admin_workflow.router, admin_queues.router, admin_imports.router]
+    return [admin_search.router, admin_workflow.router, admin_queues.router, admin_imports.router,
+            admin_media.router]  # fmt: skip
 
 
 def job_handlers() -> dict[str, Any]:

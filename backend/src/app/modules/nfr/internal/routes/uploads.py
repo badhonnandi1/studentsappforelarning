@@ -1,7 +1,7 @@
 """``GET /v1/uploads/{purpose}/presign``: a presigned S3 POST for a direct upload (05 §D).
 
 Files never pass through the API (R-32). The POST policy caps the size and pins the type.
-Staff purposes (06 §D.2: ``import_file``, ``tree_import``) need an admin (SSO with MFA) token
+Staff purposes (06 §D.2: ``import_file``, ``tree_import``, ``question_media``) need an admin (SSO with MFA) token
 holding the purpose's permission in any scope; the other purposes take a user token.
 """
 
@@ -20,7 +20,8 @@ from app.modules.nfr.internal.schemas.config import PresignOut
 
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
 ENABLED = frozenset({"profile_photo"})  # later builds add theirs
-STAFF = {"import_file": "content.author", "tree_import": "curriculum"}
+STAFF = {"import_file": "content.author", "tree_import": "curriculum",
+         "question_media": "content.author"}  # fmt: skip
 
 
 async def uploader(
@@ -50,8 +51,8 @@ async def presign(
     spec = PURPOSES.get(purpose)
     if spec is None or (purpose not in ENABLED and purpose not in STAFF):
         raise ValidationAppError("Unknown upload purpose", details={"field": "purpose"})
-    if size > spec.max_bytes:
-        raise ValidationAppError("The file is too large", details={"max_bytes": spec.max_bytes})
+    if size > (cap := spec.limit(content_type)):
+        raise ValidationAppError("The file is too large", details={"max_bytes": cap})
     now = clock.now()
     signed = await storage.presign_upload(purpose, actor.user_id, content_type, now)
     return PresignOut(

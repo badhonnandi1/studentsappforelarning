@@ -1,4 +1,4 @@
-"""Read an image's format and pixel size from its header bytes (PNG and JPEG only).
+"""Read an image's format and pixel size from its header bytes (PNG, JPEG and WebP).
 
 Enough for upload checks without an imaging library: nothing is decoded or rendered.
 """
@@ -55,10 +55,27 @@ def _jpeg(data: bytes) -> ImageInfo | None:
     return None
 
 
+def _webp(data: bytes) -> ImageInfo | None:
+    """Lossy (``VP8 ``), lossless (``VP8L``) and extended (``VP8X``) WebP headers."""
+    chunk = data[12:16]
+    if chunk == b"VP8 " and len(data) >= 30 and data[23:26] == b"\x9d\x01\x2a":
+        width, height = struct.unpack("<HH", data[26:30])
+        return ImageInfo("image/webp", width & 0x3FFF, height & 0x3FFF)
+    if chunk == b"VP8L" and len(data) >= 25 and data[20] == 0x2F:
+        (bits,) = struct.unpack("<I", data[21:25])
+        return ImageInfo("image/webp", (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+    if chunk == b"VP8X" and len(data) >= 30:
+        width = int.from_bytes(data[24:27], "little") + 1
+        return ImageInfo("image/webp", width, int.from_bytes(data[27:30], "little") + 1)
+    return None
+
+
 def image_info(data: bytes) -> ImageInfo | None:
-    """``None`` when the bytes are not a PNG or JPEG with a readable size."""
+    """``None`` when the bytes are not a PNG, JPEG or WebP with a readable size."""
     if data.startswith(PNG_MAGIC):
         return _png(data)
     if data.startswith(JPEG_MAGIC):
         return _jpeg(data)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return _webp(data)
     return None

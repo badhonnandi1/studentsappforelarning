@@ -17,6 +17,9 @@ call runs in the caller's session and transaction.
   in step; ``reindex_question`` runs it inline.
 - **Admin list and bulk (CMS):** ``list_questions``, ``question_rows``, ``set_node_map`` and
   ``edit_metadata``.
+- **Media:** ``prepare_media`` (check an upload, copy it to the content bucket),
+  ``attach_media``, ``media_of`` and ``media_url`` (a 10-minute signed GET). Publishing checks
+  the ``media:{id}`` references and the Bangla alt text.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from app.modules.qb.contracts.imports import (
     ParsedRow,
 )
 from app.modules.qb.contracts.listing import ListFilter, QuestionRow
+from app.modules.qb.contracts.media import MediaView, PreparedMedia
 from app.modules.qb.contracts.question_types import (
     AUTO_SCORED,
     OPTION_TYPES,
@@ -66,6 +70,12 @@ from app.modules.qb.internal.services.imports import (
 )
 from app.modules.qb.internal.services.key_compare import keys_equal
 from app.modules.qb.internal.services.listing import list_questions, question_rows
+from app.modules.qb.internal.services.media import (
+    attach_media,
+    media_of,
+    media_url,
+    prepare_media,
+)
 from app.modules.qb.internal.services.preview import preview
 from app.modules.qb.internal.services.read import (
     forget_versions,
@@ -101,7 +111,9 @@ __all__ = [
     "ImportJobView",
     "ImportRowView",
     "ListFilter",
+    "MediaView",
     "ParsedRow",
+    "PreparedMedia",
     "QuestionIn",
     "QuestionRow",
     "QuestionSummary",
@@ -114,6 +126,7 @@ __all__ = [
     "VersionState",
     "VersionSummary",
     "add_import_rows",
+    "attach_media",
     "check_question",
     "check_submittable",
     "create_import",
@@ -129,11 +142,14 @@ __all__ = [
     "keys_equal",
     "list_questions",
     "mark_import_row",
+    "media_of",
+    "media_url",
     "new_version",
     "open_version_ids",
     "parse_import",
     "parse_key",
     "parse_response",
+    "prepare_media",
     "preview",
     "question_rows",
     "question_summary",

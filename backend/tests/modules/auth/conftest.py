@@ -27,6 +27,7 @@ from tests.support import social
 from tests.support.tokens import ensure_keys
 
 UPLOADS = "sp-test-uploads"
+CONTENT = "sp-test-content"
 TEST_CODE = "123456"  # TEST_PHONE_OTP in tests/conftest.py
 PHONE = "+8801700000001"  # reserved test block (R-31)
 DEVICE: dict[str, Any] = {"device_id": "device-0001", "platform": "android", "app_version": "1.0.0"}
@@ -50,7 +51,7 @@ def fake_sms() -> Iterator[FakeSmsGateway]:
 
 
 def uploads_storage() -> Storage:
-    return Storage(Settings(_env_file=None, s3_bucket_uploads=UPLOADS))
+    return Storage(Settings(_env_file=None, s3_bucket_uploads=UPLOADS, s3_bucket_content=CONTENT))
 
 
 @pytest.fixture(autouse=True)

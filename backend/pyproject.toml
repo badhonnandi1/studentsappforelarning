@@ -86,7 +86,7 @@ disallow_any_generics = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [[tool.mypy.overrides]]
-module = ["aioboto3.*", "openpyxl.*", "pyarrow.*", "grimp.*", "asyncpg.*", "botocore.*", "aiobotocore.*"]
+module = ["aioboto3.*", "openpyxl.*", "defusedxml.*", "pyarrow.*", "grimp.*", "asyncpg.*", "botocore.*", "aiobotocore.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

@@ -28,6 +28,7 @@ from app.modules.qb.contracts.workflow import VersionState
 from app.modules.qb.internal.models import Question, QuestionVersion
 from app.modules.qb.internal.repositories import questions as repo
 from app.modules.qb.internal.services.key_compare import keys_equal
+from app.modules.qb.internal.services.media import check_media_refs
 from app.modules.qb.internal.services.read import forget_versions
 from app.modules.qb.internal.services.render_requests import request_render
 
@@ -74,6 +75,7 @@ async def _event(
 async def _publish(
     session: AsyncSession, question: Question, version: QuestionVersion, now: datetime
 ) -> None:
+    await check_media_refs(session, question.id, version.id)
     old = await repo.version_in(session, question.id, ("published",))
     if old is not None:
         old.status, old.retired_at = "retired", now

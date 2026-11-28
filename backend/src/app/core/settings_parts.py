@@ -81,6 +81,7 @@ class StorageSettings(BaseSettings):
     s3_endpoint_url: str | None = "http://127.0.0.1:59000"
     s3_bucket_uploads: str = "studyplatform-uploads-local"
     s3_bucket_events: str = "studyplatform-events-local"
+    s3_bucket_content: str = "studyplatform-content-local"
     aws_region: str = "ap-south-1"
     exam_queue_backend: Literal["sqs", "memory"] = "memory"
     sqs_exam_queue_url: str = ""
@@ -102,3 +103,4 @@ class ContentSettings(BaseSettings):
     import_max_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
     cms_triage_sla_h: int = Field(default=24, ge=1, le=720)
     cms_resolve_sla_h: int = Field(default=72, ge=1, le=720)
+    media_signed_url_ttl_s: int = Field(default=600, ge=60, le=3_600)

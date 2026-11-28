@@ -7,7 +7,7 @@ policy can enforce ``content-length-range``; a presigned PUT cannot cap the size
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
 from typing import Any
@@ -27,6 +27,10 @@ class UploadPurpose:
     name: str
     content_types: dict[str, str]  # content type -> file extension
     max_bytes: int
+    type_max_bytes: dict[str, int] = field(default_factory=dict)  # tighter caps per type
+
+    def limit(self, content_type: str) -> int:
+        return self.type_max_bytes.get(content_type, self.max_bytes)
 
 
 IMAGES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
@@ -48,6 +52,12 @@ PURPOSES: dict[str, UploadPurpose] = {
             50 * MiB,
         ),
         UploadPurpose("tree_import", {"text/csv": "csv", "application/json": "json"}, 5 * MiB),
+        UploadPurpose(
+            "question_media",
+            {**IMAGES, "image/svg+xml": "svg", "audio/mpeg": "mp3", "audio/ogg": "ogg"},
+            5 * MiB,
+            {**dict.fromkeys(IMAGES, 1 * MiB), "image/svg+xml": 200 * 1024},
+        ),
     )
 }
 
@@ -93,12 +103,12 @@ class Storage:
                 Fields={"Content-Type": content_type},
                 Conditions=[
                     {"Content-Type": content_type},
-                    ["content-length-range", 1, spec.max_bytes],
+                    ["content-length-range", 1, spec.limit(content_type)],
                 ],
                 ExpiresIn=PRESIGN_TTL_S,
             )
         return PresignedUpload(
-            post["url"], dict(post["fields"]), key, PRESIGN_TTL_S, spec.max_bytes
+            post["url"], dict(post["fields"]), key, PRESIGN_TTL_S, spec.limit(content_type)
         )
 
     async def presign_get(self, bucket: str, key: str, expires_in: int = PRESIGN_TTL_S) -> str:

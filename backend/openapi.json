@@ -1502,6 +1502,48 @@
         "title": "MePatchIn",
         "type": "object"
       },
+      "MediaIn": {
+        "additionalProperties": false,
+        "properties": {
+          "alt_text_bn": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text Bn"
+          },
+          "alt_text_en": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text En"
+          },
+          "upload_key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Upload Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_key"
+        ],
+        "title": "MediaIn",
+        "type": "object"
+      },
       "MinAppVersion": {
         "properties": {
           "android": {
@@ -7636,6 +7678,74 @@
           }
         },
         "summary": "Save Draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}/media": {
+      "post": {
+        "operationId": "confirm_media_v1_admin_questions__question_id__media_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Media",
         "tags": [
           "admin"
         ]
