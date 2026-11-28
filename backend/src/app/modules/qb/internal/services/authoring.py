@@ -34,7 +34,7 @@ from app.modules.qb.internal.services import payload, validation
 from app.modules.qb.internal.services.text import content_sha256, nfc_content, nfc_part, prompts
 
 
-async def _check_refs(session: AsyncSession, body: VersionIn) -> None:
+async def check_refs(session: AsyncSession, body: VersionIn) -> None:
     if body.source.board is not None and not await tax.board_exists(session, body.source.board):
         raise ValidationAppError("Unknown board", details={"field": "version.source.board"})
     if body.concept_note_id is not None and await session.get(
@@ -108,7 +108,7 @@ async def create_question(
 ) -> CreatedVersion:
     validation.check(body.type, body.version).raise_if_errors()
     await check_nodes(session, body.node_ids, body.primary_node_id)
-    await _check_refs(session, body.version)
+    await check_refs(session, body.version)
     question = Question(
         id=uuid7(), type=body.type, tenant_id=tenant_id, status="draft",
         source_rights=body.source_rights, rights_note=body.rights_note, created_by=author_id,
@@ -147,7 +147,7 @@ async def new_version(
             raise NotFoundError("Question has no version")
         body = await payload.of_version(session, latest)
     validation.check(question.type, body).raise_if_errors()
-    await _check_refs(session, body)
+    await check_refs(session, body)
     published = await repo.version_in(session, question_id, ("published",))
     version = await _write(
         session, question, body, version_no=await repo.next_version_no(session, question_id),

@@ -32,6 +32,9 @@ from app.modules.tax.internal.services.lookup import (
     get_version_for_year,
     is_descendant,
 )
+from app.modules.tax.internal.services.tree_import import ImportResult as TreeImportResult
+from app.modules.tax.internal.services.tree_import import import_tree_in
+from app.modules.tax.internal.services.tree_import import parse as parse_tree_rows
 
 CODE = "TAX"
 SCHEMA = "curriculum"
@@ -45,6 +48,7 @@ __all__ = [
     "SyllabusVersionDTO",
     "TrackDTO",
     "TreeDTO",
+    "TreeImportResult",
     "board_exists",
     "get_ancestors",
     "get_exam_date",
@@ -58,7 +62,9 @@ __all__ = [
     "get_track_roots",
     "get_tree",
     "get_version_for_year",
+    "import_tree_in",
     "is_descendant",
+    "parse_tree_rows",
     "routers",
 ]
 

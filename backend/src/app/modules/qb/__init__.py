@@ -24,6 +24,14 @@ from __future__ import annotations
 from typing import Any
 
 from app.modules.qb.contracts.authoring import QuestionIn, VersionIn
+from app.modules.qb.contracts.imports import (
+    COMMIT_BATCH,
+    QUESTION_KINDS,
+    ImportDefaults,
+    ImportJobView,
+    ImportRowView,
+    ParsedRow,
+)
 from app.modules.qb.contracts.listing import ListFilter, QuestionRow
 from app.modules.qb.contracts.question_types import (
     AUTO_SCORED,
@@ -44,6 +52,18 @@ from app.modules.qb.internal.render import render_job  # noqa: F401 - registers 
 from app.modules.qb.internal.services import search_index  # noqa: F401 - registers the consumer
 from app.modules.qb.internal.services.authoring import create_question, new_version
 from app.modules.qb.internal.services.bulk_edit import edit_metadata, set_node_map
+from app.modules.qb.internal.services.imports import (
+    add_import_rows,
+    check_question,
+    create_import,
+    import_counts,
+    import_job,
+    import_report,
+    import_rows,
+    mark_import_row,
+    parse_import,
+    update_import,
+)
 from app.modules.qb.internal.services.key_compare import keys_equal
 from app.modules.qb.internal.services.listing import list_questions, question_rows
 from app.modules.qb.internal.services.preview import preview
@@ -68,14 +88,20 @@ SCHEMA = "qbank"
 __all__ = [
     "AUTO_SCORED",
     "CODE",
+    "COMMIT_BATCH",
     "OPTION_TYPES",
+    "QUESTION_KINDS",
     "QUESTION_TYPES",
     "SCHEMA",
     "WRITTEN_TYPES",
     "AnswerKey",
     "Candidate",
     "CreatedVersion",
+    "ImportDefaults",
+    "ImportJobView",
+    "ImportRowView",
     "ListFilter",
+    "ParsedRow",
     "QuestionIn",
     "QuestionRow",
     "QuestionSummary",
@@ -87,16 +113,25 @@ __all__ = [
     "VersionIn",
     "VersionState",
     "VersionSummary",
+    "add_import_rows",
+    "check_question",
     "check_submittable",
+    "create_import",
     "create_question",
     "edit_metadata",
     "forget_versions",
     "get_selectable_versions",
     "get_versions",
+    "import_counts",
+    "import_job",
+    "import_report",
+    "import_rows",
     "keys_equal",
     "list_questions",
+    "mark_import_row",
     "new_version",
     "open_version_ids",
+    "parse_import",
     "parse_key",
     "parse_response",
     "preview",
@@ -108,6 +143,7 @@ __all__ = [
     "score_response",
     "set_node_map",
     "set_status",
+    "update_import",
     "version_state",
 ]
 

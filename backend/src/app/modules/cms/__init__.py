@@ -18,15 +18,20 @@ __all__ = ["CODE", "SCHEMA", "job_handlers", "periodic_jobs", "routers"]
 
 
 def routers() -> list[Any]:
-    from app.modules.cms.internal.routes import admin_queues, admin_search, admin_workflow
+    from app.modules.cms.internal.routes import (
+        admin_imports,
+        admin_queues,
+        admin_search,
+        admin_workflow,
+    )
 
-    return [admin_search.router, admin_workflow.router, admin_queues.router]
+    return [admin_search.router, admin_workflow.router, admin_queues.router, admin_imports.router]
 
 
 def job_handlers() -> dict[str, Any]:
-    from app.modules.cms.internal.jobs import rebalance
+    from app.modules.cms.internal.jobs import imports, rebalance
 
-    return {rebalance.KIND: rebalance.handle}
+    return {rebalance.KIND: rebalance.handle, **imports.HANDLERS}
 
 
 def periodic_jobs() -> list[Any]:

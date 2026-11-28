@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ids import uuid7
+from app.core.security.actor import Actor
 from app.modules import ops
 from app.modules.tax.internal.models import SyllabusVersion, TaxonomyNode
 from app.modules.tax.internal.models.ltree_type import label
@@ -139,21 +140,22 @@ async def apply_rows(
     return result
 
 
-async def import_tree(
-    session: AsyncSession,
-    actor: ops.AuditActor,
-    version_id: uuid.UUID,
-    raw: list[dict[str, Any]],
-    now: datetime,
-) -> ImportResult:
+async def import_tree(session: AsyncSession, actor: ops.AuditActor | Actor, version_id: uuid.UUID,
+                  raw: list[dict[str, Any]], now: datetime) -> ImportResult:  # fmt: skip
     """Own transaction; audited with the counts (nothing is written when a row fails)."""
     async with session.begin():
-        version = await open_version(session, version_id)
-        result = await apply_rows(session, version, raw, now)
-        if not result.errors:
-            target = ops.AuditTarget(type="syllabus_version", id=str(version_id))
-            async with ops.audited(session, actor, "tax.tree.import", target, now=now) as a:
-                a.after = {k: getattr(result, k) for k in ("created", "updated", "unchanged")}
+        return await import_tree_in(session, actor, version_id, raw, now)
+
+
+async def import_tree_in(session: AsyncSession, actor: ops.AuditActor | Actor, version_id: uuid.UUID,
+                  raw: list[dict[str, Any]], now: datetime) -> ImportResult:  # fmt: skip
+    """``import_tree`` in the caller's transaction (the import job's)."""
+    version = await open_version(session, version_id)
+    result = await apply_rows(session, version, raw, now)
+    if not result.errors:
+        target = ops.AuditTarget(type="syllabus_version", id=str(version_id))
+        async with ops.audited(session, actor, "tax.tree.import", target, now=now) as a:
+            a.after = {k: getattr(result, k) for k in ("created", "updated", "unchanged")}
     return result
 
 

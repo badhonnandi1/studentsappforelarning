@@ -1111,6 +1111,71 @@
         "title": "IdentityOut",
         "type": "object"
       },
+      "ImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "default_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Node Id"
+          },
+          "kind": {
+            "enum": [
+              "xlsx",
+              "csv",
+              "docx",
+              "json"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mapping_profile": {
+            "$ref": "#/components/schemas/MappingProfile"
+          },
+          "rights_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rights Note"
+          },
+          "source_rights": {
+            "enum": [
+              "own",
+              "licensed",
+              "public_board",
+              "unknown"
+            ],
+            "title": "Source Rights",
+            "type": "string"
+          },
+          "upload_key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Upload Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "upload_key",
+          "source_rights"
+        ],
+        "title": "ImportIn",
+        "type": "object"
+      },
       "InstitutionOut": {
         "properties": {
           "district_id": {
@@ -1266,6 +1331,40 @@
           "nonce"
         ],
         "title": "LinkIn",
+        "type": "object"
+      },
+      "MappingProfile": {
+        "additionalProperties": false,
+        "description": "File header → canonical field (see ``qb/internal/importers/base.py``).",
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "pattern": "^[a-z0-9_]{1,40}$",
+              "type": "string"
+            },
+            "maxProperties": 200,
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "title": "Columns",
+            "type": "object"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "title": "MappingProfile",
         "type": "object"
       },
       "MeOut": {
@@ -4648,6 +4747,28 @@
         "title": "TracksOut",
         "type": "object"
       },
+      "TreeImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "syllabus_version_id": {
+            "format": "uuid",
+            "title": "Syllabus Version Id",
+            "type": "string"
+          },
+          "upload_key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Upload Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "syllabus_version_id",
+          "upload_key"
+        ],
+        "title": "TreeImportIn",
+        "type": "object"
+      },
       "TreeOut": {
         "properties": {
           "nodes": {
@@ -5687,6 +5808,196 @@
         ]
       }
     },
+    "/v1/admin/imports": {
+      "post": {
+        "operationId": "create_import_v1_admin_imports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Import",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/imports/{import_id}": {
+      "get": {
+        "operationId": "get_import_v1_admin_imports__import_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 12,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Import V1 Admin Imports  Import Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Import",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/imports/{import_id}:commit": {
+      "post": {
+        "operationId": "commit_import_v1_admin_imports__import_id__commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Commit Import",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/moderation/reports": {
       "get": {
         "operationId": "list_reports_v1_admin_moderation_reports_get",
@@ -6212,6 +6523,64 @@
           }
         },
         "summary": "Update Node",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/nodes:import": {
+      "post": {
+        "operationId": "import_tree_v1_admin_nodes_import_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreeImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Tree",
         "tags": [
           "admin"
         ]

@@ -42,9 +42,12 @@ PURPOSES: dict[str, UploadPurpose] = {
             {
                 "text/csv": "csv",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+                "application/json": "json",
             },
-            20 * MiB,
+            50 * MiB,
         ),
+        UploadPurpose("tree_import", {"text/csv": "csv", "application/json": "json"}, 5 * MiB),
     )
 }
 

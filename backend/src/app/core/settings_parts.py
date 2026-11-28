@@ -98,3 +98,5 @@ class ContentSettings(BaseSettings):
     katex_cli_path: str = "tools/katex-render/index.js"
     katex_node_bin: str = "node"
     katex_timeout_ms: int = Field(default=3_000, ge=100, le=60_000)
+    import_max_rows: int = Field(default=20_000, ge=1, le=100_000)
+    import_max_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
