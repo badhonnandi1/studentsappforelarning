@@ -55,6 +55,23 @@ async def require(session: AsyncSession, actor: Actor, permission: str, node_id:
         raise ForbiddenError(f"Your {permission} grant does not cover this question")
 
 
+async def roots(session: AsyncSession, actor: Actor, permission: str) -> list[uuid.UUID] | None:
+    """The subtree roots the caller's ``permission`` grants cover; ``None`` when unrestricted."""
+    if actor.is_super_admin:
+        return None
+    found: list[uuid.UUID] = []
+    for grant in actor.grants:
+        if grant.permission != permission:
+            continue
+        if grant.scope_type == "global":
+            return None
+        if grant.scope_id is not None and grant.scope_type == "subject":
+            found.append(grant.scope_id)
+        elif grant.scope_id is not None and grant.scope_type == "track":
+            found.extend(await tax.get_track_roots(session, grant.scope_id))
+    return list(dict.fromkeys(found))
+
+
 async def subject_of(session: AsyncSession, node_id: uuid.UUID) -> uuid.UUID:
     """The subject-level node a question belongs to (the queue it lands in), or the node's
     root when the tree has no ``subject`` level above it."""

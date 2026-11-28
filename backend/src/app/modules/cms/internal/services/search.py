@@ -23,26 +23,10 @@ from app.core.pagination import time_id_after, time_id_cursor
 from app.core.security.actor import Actor
 from app.modules import nfr, qb, tax
 from app.modules.cms.internal.schemas.search import SearchParams
+from app.modules.cms.internal.services import scope
 
 PERMISSION = "content.read"
 DOC_STATUS = {"published": "active", "retired": "retired"}
-
-
-async def scope_roots(session: AsyncSession, actor: Actor) -> list[uuid.UUID] | None:
-    """The subtree roots the caller may read; ``None`` when unrestricted."""
-    if actor.is_super_admin:
-        return None
-    roots: list[uuid.UUID] = []
-    for grant in actor.grants:
-        if grant.permission != PERMISSION:
-            continue
-        if grant.scope_type == "global":
-            return None
-        if grant.scope_id is not None and grant.scope_type == "subject":
-            roots.append(grant.scope_id)
-        elif grant.scope_id is not None and grant.scope_type == "track":
-            roots.extend(await tax.get_track_roots(session, grant.scope_id))
-    return list(dict.fromkeys(roots))
 
 
 def _filter(p: SearchParams, roots: list[uuid.UUID] | None) -> nfr.SearchFilter:
@@ -101,7 +85,7 @@ async def _items(
 
 async def search(session: AsyncSession, actor: Actor, p: SearchParams) -> dict[str, Any]:
     async with session.begin():
-        roots = await scope_roots(session, actor)
+        roots = await scope.roots(session, actor, PERMISSION)
         if roots == []:
             return {"items": [], "next_cursor": None}
         if p.q and p.q.strip():

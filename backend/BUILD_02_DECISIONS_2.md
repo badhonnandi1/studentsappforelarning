@@ -296,3 +296,46 @@ Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 1–4 are in
 - **Dependencies:** `openpyxl 3.1.5`, `python-docx 1.2.0`, `defusedxml 0.7.1`, and
   `lxml >=6.1.3,<6.2`. lxml 6.2.0 is dated 2026-11-27, inside the two-week rule.
 - **Deferred:** the duplicate check is B4 (per the spec).
+
+## Step 9: error reports
+
+- **Migration order:** `b02_11` follows `b02_12`. The numbers come from the spec's table list
+  and the steps landed in a different order; the chain is still linear.
+- **`subject_node_id` (added column):** filled at create from the question's primary node
+  (`scope.subject_of`). The queue filters on it and triage checks `content.triage` against it,
+  the same way `review_assignments` works. A later re-tag does not move old reports.
+- **`triage_breached_at` / `resolve_breached_at` (added columns):** these make the hourly
+  `cms.error_reports.sla_check` job publish `cms.sla_breached` once per report per deadline.
+  The job takes rows `FOR UPDATE SKIP LOCKED` in batches of 500 (20 batches at most per run).
+  - Triage breach: still `open` past `triage_due_at`.
+  - Resolve breach: `open` or `triaged` past `resolve_due_at`.
+- **SLA hours:** `CMS_TRIAGE_SLA_H=24`, `CMS_RESOLVE_SLA_H=72`. The due times are set from the
+  caller's clock at create. The column defaults (`now() + 24h/72h`) are only a fallback.
+- **Create:** `cms.create_error_report(session, *, reporter_user_id, question_version_id,
+  kind, text, now)` runs in the caller's transaction. The student route is B3.
+  - The version must be published or retired, otherwise 404.
+  - The text is optional, at most 1,000 characters, and moderated (context `error_report`).
+    A block is 422 `moderation_blocked`.
+  - Limit: 20 reports per reporter in a rolling 24 hours, else 429 `report_limit`. The spec
+    gives no number; 20 is my choice.
+  - Merging: when the question already has an open or triaged report, the new one is stored
+    `merged` into the oldest of them. The queue shows one row per question with `count`
+    (the report plus the ones merged into it).
+- **Triage:** `POST /v1/admin/error-reports/{id}:triage` is idempotent and audited
+  (`cms.error_report.triage`, with the note).
+  - `accept`: open → triaged.
+  - `reject`: open or triaged → rejected, resolution `no_change`.
+  - `merge`: into a different open or triaged report on the same question, else 409
+    `invalid_merge_target`. Reports merged into this one move to the target. Both rows are
+    locked in id order.
+  - Any other state is 409 `invalid_state`.
+  - Resolution (`key_corrected`, `content_fixed`, `retired`) comes from the correction flow,
+    which is not in this build's steps. The columns are ready for it.
+- **Queue:** `GET /v1/admin/error-reports` has filters `status` (default open + triaged),
+  `kind`, `subject_node_id`, `overdue` (past `triage_due_at`) and a keyset cursor on
+  `(triage_due_at, id)`. Scope comes from the caller's `content.triage` grants.
+  `scope.roots` (moved from search) now takes the permission.
+- **Module edge:** `cms → com` is added for moderation. It is not in the 04 graph; com does not
+  import cms, so there is no cycle.
+- **Not done:** no `error_triage` review assignments are made for reports. The queue is the
+  work list.

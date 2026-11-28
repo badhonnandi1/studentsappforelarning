@@ -78,6 +78,7 @@ ROUTES: dict[str, Kind] = {
     "GET /v1/admin/assignments": S, "POST /v1/admin/assignments": S,
     "POST /v1/admin/imports": S, "GET /v1/admin/imports/{import_id}": S,
     "POST /v1/admin/imports/{import_id}:commit": S, "POST /v1/admin/nodes:import": S,
+    "GET /v1/admin/error-reports": S, "POST /v1/admin/error-reports/{report_id}:triage": S,
 }  # fmt: skip
 PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key": "kill.tutor",
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),
