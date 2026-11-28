@@ -120,7 +120,9 @@ class Profile(Base):
         SmallInteger, ForeignKey("identity.districts.id")
     )
     upazila_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("identity.upazilas.id"))
-    board_code: Mapped[str | None] = mapped_column(Text)
+    board_code: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("curriculum.boards.code", ondelete="RESTRICT")
+    )
     exam_year: Mapped[int | None] = mapped_column(SmallInteger)
     photo_key: Mapped[str | None] = mapped_column(Text)
     photo_status: Mapped[str] = mapped_column(Text, nullable=False, server_default="none")

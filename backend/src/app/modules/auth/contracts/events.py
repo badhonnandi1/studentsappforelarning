@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from app.modules.nfr import register_payload
 
 USER_SIGNED_IN = "user.signed_in"
+ENROLMENT_CREATED = "enrolment.created"
 SignInMethod = Literal["otp", "google", "facebook", "apple", "password", "sso"]
 Platform = Literal["android", "web", "ios"]
 
@@ -25,4 +26,17 @@ class UserSignedIn(BaseModel):
     created: bool
 
 
+class EnrolmentCreated(BaseModel):
+    """``user_id`` and ``track_enrolment_id`` are on the envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    track_id: uuid.UUID
+    syllabus_version_id: uuid.UUID
+    exam_year: int
+    group_code: str | None
+    version_lang: Literal["bn", "en"]
+
+
 register_payload(USER_SIGNED_IN, 1, UserSignedIn)
+register_payload(ENROLMENT_CREATED, 1, EnrolmentCreated)

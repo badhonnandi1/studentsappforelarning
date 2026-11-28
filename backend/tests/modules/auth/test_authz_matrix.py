@@ -45,6 +45,8 @@ ROUTES: dict[str, Kind] = {
     "GET /v1/me/identities": U, "POST /v1/me/identities/{provider}": U,
     "DELETE /v1/me/identities/{provider}": U, "GET /v1/me/sessions": U,
     "DELETE /v1/me/sessions/{session_id}": OWN,
+    "GET /v1/me/enrolments": U, "POST /v1/me/enrolments": U,
+    "PATCH /v1/me/enrolments/{enrolment_id}": OWN,
     "POST /v1/reports": U, "GET /v1/uploads/{purpose}/presign": U,
     "GET /v1/admin/audit-log": S, "PUT /v1/admin/runtime-config/{key}": S,
     "POST /v1/admin/role-grants": S, "DELETE /v1/admin/role-grants/{grant_id}": S,
@@ -67,7 +69,8 @@ PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key"
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),
           "report_id": str(uuid.uuid4()), "restriction_id": str(uuid.uuid4()),
           "term_id": str(uuid.uuid4()), "track_id": str(uuid.uuid4()),
-          "version_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4()), "year": "2027"}  # fmt: skip
+          "version_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4()), "year": "2027",
+          "enrolment_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

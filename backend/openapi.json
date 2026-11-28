@@ -441,6 +441,175 @@
         "title": "DistrictsOut",
         "type": "object"
       },
+      "EnrolmentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "exam_year": {
+            "maximum": 2045.0,
+            "minimum": 2020.0,
+            "title": "Exam Year",
+            "type": "integer"
+          },
+          "group_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "science",
+                  "business",
+                  "humanities"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          },
+          "version_lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Version Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "track_id",
+          "exam_year",
+          "version_lang"
+        ],
+        "title": "EnrolmentIn",
+        "type": "object"
+      },
+      "EnrolmentOut": {
+        "properties": {
+          "enrolled_at": {
+            "format": "date-time",
+            "title": "Enrolled At",
+            "type": "string"
+          },
+          "exam_year": {
+            "title": "Exam Year",
+            "type": "integer"
+          },
+          "group_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "syllabus_version": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackRef"
+          },
+          "version_lang": {
+            "title": "Version Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "track",
+          "syllabus_version",
+          "exam_year",
+          "group_code",
+          "version_lang",
+          "status",
+          "enrolled_at"
+        ],
+        "title": "EnrolmentOut",
+        "type": "object"
+      },
+      "EnrolmentPatch": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; ``status`` can only become ``closed``.",
+        "properties": {
+          "group_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "science",
+                  "business",
+                  "humanities"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "const": "closed",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "version_lang": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bn",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Lang"
+          }
+        },
+        "title": "EnrolmentPatch",
+        "type": "object"
+      },
+      "EnrolmentsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "EnrolmentsOut",
+        "type": "object"
+      },
       "ExamDateIn": {
         "additionalProperties": false,
         "properties": {
@@ -3300,6 +3469,40 @@
         "title": "TrackPatch",
         "type": "object"
       },
+      "TrackRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name_bn": {
+            "title": "Name Bn",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "name_bn",
+          "name_en"
+        ],
+        "title": "TrackRef",
+        "type": "object"
+      },
       "TracksOut": {
         "properties": {
           "items": {
@@ -3564,6 +3767,30 @@
           "status"
         ],
         "title": "VersionPatch",
+        "type": "object"
+      },
+      "VersionRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "status"
+        ],
+        "title": "VersionRef",
         "type": "object"
       },
       "VersionsOut": {
@@ -5555,6 +5782,138 @@
           }
         },
         "summary": "Start Guardian Consent",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/enrolments": {
+      "get": {
+        "operationId": "list_enrolments_v1_me_enrolments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Enrolments",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "operationId": "enrol_v1_me_enrolments_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enrol",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/enrolments/{enrolment_id}": {
+      "patch": {
+        "operationId": "update_enrolment_v1_me_enrolments__enrolment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enrolment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enrolment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolmentPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Enrolment",
         "tags": [
           "me"
         ]

@@ -47,6 +47,16 @@ async def in_version(session: AsyncSession, version_id: uuid.UUID) -> Sequence[T
     return (await session.scalars(stmt.order_by(*ORDER))).all()
 
 
+async def top_level_keys(session: AsyncSession, version_id: uuid.UUID) -> set[str]:
+    """``stable_key`` of the active depth-1 nodes of a version."""
+    stmt = select(TaxonomyNode.stable_key).where(
+        TaxonomyNode.syllabus_version_id == version_id,
+        TaxonomyNode.depth == 1,
+        TaxonomyNode.is_active,
+    )
+    return set((await session.scalars(stmt)).all())
+
+
 async def count(session: AsyncSession, version_id: uuid.UUID) -> int:
     stmt = select(func.count()).where(TaxonomyNode.syllabus_version_id == version_id)
     return int(await session.scalar(stmt) or 0)

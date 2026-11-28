@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import NotFoundError, ValidationAppError
 from app.core.security.actor import Actor
 from app.core.storage import PURPOSES, Storage
+from app.modules import tax
 from app.modules.auth.internal.models import Profile, User
 from app.modules.auth.internal.repositories import profiles as repo
 from app.modules.auth.internal.schemas.profile import (
@@ -81,6 +82,8 @@ async def _validate(session: AsyncSession, body: ProfileIn, now: datetime) -> in
         raise NotFoundError("Institution not found", details={"field": "institution_id"})
     if body.district_id is not None and not await repo.district_exists(session, body.district_id):
         raise invalid("district_id", "Unknown district")
+    if body.board_code is not None and not await tax.board_exists(session, body.board_code):
+        raise invalid("board_code", "Unknown education board")
     if body.upazila_id is not None:
         district = await repo.upazila_district(session, body.upazila_id)
         if district is None or district != body.district_id:

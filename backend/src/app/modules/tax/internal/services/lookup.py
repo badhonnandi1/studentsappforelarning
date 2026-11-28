@@ -37,6 +37,15 @@ async def get_version_for_year(
     return None if row is None else SyllabusVersionDTO.model_validate(row)
 
 
+async def board_exists(session: AsyncSession, code: str) -> bool:
+    return await tracks.board_exists(session, code)
+
+
+async def get_top_level_keys(session: AsyncSession, version_id: uuid.UUID) -> set[str]:
+    """Active depth-1 ``stable_key``s, e.g. the groups of an SSC version."""
+    return await nodes.top_level_keys(session, version_id)
+
+
 async def get_levels(session: AsyncSession, track_id: uuid.UUID) -> dict[int, str]:
     return {level.depth: level.level_code for level in await tracks.levels(session, track_id)}
 

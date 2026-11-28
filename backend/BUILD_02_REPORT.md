@@ -13,7 +13,7 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 | Step | Scope | State |
 |---|---|---|
 | 1 | TAX: `b02_01`–`b02_02`, tree service, copy-forward, cached public reads, admin API, seed | done |
-| 2 | AUTH-05 enrolments (`b02_03`) | — |
+| 2 | AUTH-05 enrolments (`b02_03`), `profiles.board_code` FK | done |
 | 3 | QB answer-key types, validators, comparators | — |
 | 4 | QB models (`b02_04`–`b02_09`) and services | — |
 | 5 | KaTeX Node CLI, render job, preview | — |
@@ -72,6 +72,34 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 - **Fixed B1 test dates.** Four B1 test files pinned `NOW` to 2026-11-27 or 2026-11-28. Test
   databases only get outbox partitions from the current day, so those tests started failing on
   the next calendar day. They now use today's date at the same time of day.
+
+### Step 2 (AUTH-05 enrolments)
+
+- **Group rule.** A track whose depth-1 level is `group` (SSC, HSC) needs `group_code`, and it
+  must be an active depth-1 node of the pinned syllabus version (`422 group_required`,
+  `unknown_group`). Other tracks refuse a group (`422 group_not_applicable`). The column also
+  has a `CHECK` limiting it to science, business and humanities. TAX gained
+  `get_top_level_keys()` for this.
+- **Syllabus version.** Enrolling needs an *active* version for the exam year; a draft or
+  missing one is `422 no_syllabus_version`. A missing or inactive track is 404.
+- **One active enrolment per (user, track, year).** This is the partial unique index from
+  01 §3.2. The service locks the user row, so two concurrent requests from one account
+  serialise and the second gets `409 already_enrolled`.
+- **`closed_at` (addition).** Set when an enrolment is closed. A check keeps `status = active`
+  equivalent to `closed_at IS NULL`. A closed enrolment refuses further changes
+  (`422 enrolment_closed`); the student enrols again instead.
+- **PATCH** changes only the fields sent. Another user's enrolment is 404. `GET` lists active
+  enrolments first, then the rest, newest first.
+- **`Idempotency-Key`** is optional on `POST /v1/me/enrolments` (O in 14 §3.2).
+- **`enrolment.created`** carries `track_id`, `syllabus_version_id`, `exam_year`, `group_code`
+  and `version_lang`. `user_id` and `track_enrolment_id` go on the envelope.
+- **Public API.** `auth.get_active_enrolments(session, user_id)` returns `EnrolmentDTO`s,
+  oldest first.
+- **Board FK.** It is added `NOT VALID` and then validated in the same migration, so a stored
+  code that is not one of the 11 seeded boards fails the migration loudly instead of being
+  cleared. `PUT /v1/me/profile` now checks the code through `tax.board_exists()` and returns
+  `422` (field `board_code`), not an integrity error.
+- **Not audited.** Enrolment is a student's own write, like the B1 profile; the event records it.
 
 ## Acceptance criteria (06 §F.1)
 

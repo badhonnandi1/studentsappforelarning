@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.tax.internal.models import (
+    Board,
     SyllabusVersion,
     TaxonomyNode,
     Track,
@@ -28,6 +29,10 @@ async def list_tracks(
     if kind is not None:
         stmt = stmt.where(Track.kind == kind)
     return (await session.scalars(stmt)).all()
+
+
+async def board_exists(session: AsyncSession, code: str) -> bool:
+    return bool(await session.scalar(select(exists().where(Board.code == code))))
 
 
 async def get_track(session: AsyncSession, track_id: uuid.UUID) -> Track | None:

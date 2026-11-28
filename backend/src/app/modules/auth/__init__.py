@@ -4,16 +4,29 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.modules.auth.contracts.dto import EnrolmentDTO
+from app.modules.auth.internal.services.enrolments import get_active_enrolments
+
 CODE = "AUTH"
 SCHEMA = "identity"
 
-__all__ = ["CODE", "SCHEMA", "job_handlers", "periodic_jobs", "routers", "startup"]
+__all__ = [
+    "CODE",
+    "SCHEMA",
+    "EnrolmentDTO",
+    "get_active_enrolments",
+    "job_handlers",
+    "periodic_jobs",
+    "routers",
+    "startup",
+]
 
 
 def routers() -> list[Any]:
     from app.modules.auth.internal.routes.admin_roles import router as admin_roles_router
     from app.modules.auth.internal.routes.auth import router as auth_router
     from app.modules.auth.internal.routes.auth_social import router as social_router
+    from app.modules.auth.internal.routes.enrolments import router as enrolments_router
     from app.modules.auth.internal.routes.me import router as me_router
     from app.modules.auth.internal.routes.me_security import router as me_security_router
     from app.modules.auth.internal.routes.meta_webhooks import router as meta_router
@@ -30,6 +43,7 @@ def routers() -> list[Any]:
         meta_router,
         staff_sso_router,
         profile_router,
+        enrolments_router,
         reference_router,
         documents_router,
         admin_roles_router,

@@ -4,6 +4,7 @@ from app.modules.auth.internal.models.consent import (
     GuardianConsent,
     PrivacySetting,
 )
+from app.modules.auth.internal.models.enrolment import TrackEnrolment
 from app.modules.auth.internal.models.profile import District, Institution, Profile, Upazila
 from app.modules.auth.internal.models.rbac import Permission, Role, RoleGrant, RolePermission
 from app.modules.auth.internal.models.session import DeviceSession, OtpChallenge, RefreshToken
@@ -25,6 +26,7 @@ __all__ = [
     "Role",
     "RoleGrant",
     "RolePermission",
+    "TrackEnrolment",
     "Upazila",
     "User",
 ]
