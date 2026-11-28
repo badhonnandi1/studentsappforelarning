@@ -94,17 +94,25 @@ async def publish(
         return await idem.record(200, out, None)
 
 
+async def retire_in(
+    session: AsyncSession, actor: Actor, version_id: uuid.UUID, reason: str, now: datetime
+) -> dict[str, str]:
+    """Retire a published version in the caller's transaction (the route and bulk retire)."""
+    state = await _locked(session, version_id)
+    await transitions.check(session, actor, state.status, "retired", state.primary_node_id)
+    await qb.set_status(session, version_id, "retired", now=now)
+    await workflow.add_event(session, state.question_id, version_id, ("published", "retired"),
+                             actor.user_id, now=now, note=reason)  # fmt: skip
+    out = {"status": "retired"}
+    await _audit(session, actor, "cms.question.retire", version_id, now,
+                 {"status": "published"}, {**out, "reason": reason})  # fmt: skip
+    return out
+
+
 async def retire(
     session: AsyncSession, actor: Actor, version_id: uuid.UUID, reason: str, now: datetime,
     idem: nfr.Idem,
 ) -> Any:  # fmt: skip
     async with session.begin():
-        state = await _locked(session, version_id)
-        await transitions.check(session, actor, state.status, "retired", state.primary_node_id)
-        await qb.set_status(session, version_id, "retired", now=now)
-        await workflow.add_event(session, state.question_id, version_id,
-                                 ("published", "retired"), actor.user_id, now=now, note=reason)  # fmt: skip
-        out = {"status": "retired"}
-        await _audit(session, actor, "cms.question.retire", version_id, now,
-                     {"status": "published"}, {**out, "reason": reason})  # fmt: skip
+        out = await retire_in(session, actor, version_id, reason, now)
         return await idem.record(200, out, None)

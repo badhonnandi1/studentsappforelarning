@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import func, literal, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.tax.internal.models import TaxonomyNode
+from app.modules.tax.internal.models import SyllabusVersion, TaxonomyNode
 from app.modules.tax.internal.models.ltree_type import Ltree
 
 ORDER = (TaxonomyNode.depth, TaxonomyNode.sort, TaxonomyNode.stable_key)
@@ -55,6 +55,16 @@ async def top_level_keys(session: AsyncSession, version_id: uuid.UUID) -> set[st
         TaxonomyNode.is_active,
     )
     return set((await session.scalars(stmt)).all())
+
+
+async def track_roots(session: AsyncSession, track_id: uuid.UUID) -> list[uuid.UUID]:
+    """The depth-1 nodes of every syllabus version of a track."""
+    stmt = (
+        select(TaxonomyNode.id)
+        .join(SyllabusVersion, SyllabusVersion.id == TaxonomyNode.syllabus_version_id)
+        .where(SyllabusVersion.track_id == track_id, TaxonomyNode.depth == 1)
+    )
+    return list((await session.scalars(stmt)).all())
 
 
 async def count(session: AsyncSession, version_id: uuid.UUID) -> int:

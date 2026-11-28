@@ -13,6 +13,10 @@ call runs in the caller's session and transaction.
   ``open_version_ids``.
 - **Rendering:** ``request_render`` (CMS, at submit and publish) feeds the ``qb.render``
   consumer, registered when this package is imported; ``preview`` renders synchronously.
+- **Search:** the ``search.index`` consumer (registered on import) keeps ``search_documents``
+  in step; ``reindex_question`` runs it inline.
+- **Admin list and bulk (CMS):** ``list_questions``, ``question_rows``, ``set_node_map`` and
+  ``edit_metadata``.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.modules.qb.contracts.authoring import QuestionIn, VersionIn
+from app.modules.qb.contracts.listing import ListFilter, QuestionRow
 from app.modules.qb.contracts.question_types import (
     AUTO_SCORED,
     OPTION_TYPES,
@@ -36,8 +41,11 @@ from app.modules.qb.contracts.selection import Candidate, SelectableFilter
 from app.modules.qb.contracts.versions import CreatedVersion, QuestionVersionDTO
 from app.modules.qb.contracts.workflow import QuestionSummary, VersionState, VersionSummary
 from app.modules.qb.internal.render import render_job  # noqa: F401 - registers the consumer
+from app.modules.qb.internal.services import search_index  # noqa: F401 - registers the consumer
 from app.modules.qb.internal.services.authoring import create_question, new_version
+from app.modules.qb.internal.services.bulk_edit import edit_metadata, set_node_map
 from app.modules.qb.internal.services.key_compare import keys_equal
+from app.modules.qb.internal.services.listing import list_questions, question_rows
 from app.modules.qb.internal.services.preview import preview
 from app.modules.qb.internal.services.read import (
     forget_versions,
@@ -46,6 +54,7 @@ from app.modules.qb.internal.services.read import (
 )
 from app.modules.qb.internal.services.render_requests import request_render
 from app.modules.qb.internal.services.scoring import score_response
+from app.modules.qb.internal.services.search_index import reindex_question
 from app.modules.qb.internal.services.status import set_status, version_state
 from app.modules.qb.internal.services.workflow_read import (
     check_submittable,
@@ -66,7 +75,9 @@ __all__ = [
     "AnswerKey",
     "Candidate",
     "CreatedVersion",
+    "ListFilter",
     "QuestionIn",
+    "QuestionRow",
     "QuestionSummary",
     "QuestionType",
     "QuestionVersionDTO",
@@ -78,19 +89,24 @@ __all__ = [
     "VersionSummary",
     "check_submittable",
     "create_question",
+    "edit_metadata",
     "forget_versions",
     "get_selectable_versions",
     "get_versions",
     "keys_equal",
+    "list_questions",
     "new_version",
     "open_version_ids",
     "parse_key",
     "parse_response",
     "preview",
+    "question_rows",
     "question_summary",
+    "reindex_question",
     "request_render",
     "routers",
     "score_response",
+    "set_node_map",
     "set_status",
     "version_state",
 ]

@@ -171,3 +171,54 @@ Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 1–4 are in
     Proposal: allow `POST …/versions` to replace a `draft` version that has verifications.
   - Retiring the published version while a v2 that supersedes it is in review leaves that v2
     unpublishable (409 `supersede_mismatch`) until it is rewritten.
+
+## Step 7: search indexing, query, admin search and bulk
+
+- **Indexer placement:** 06 puts the `search.index` job in NFR. NFR cannot import QB (it would
+  be an nfr→qb cycle), so the consumer lives in QB (`qb/internal/services/search_index.py`).
+  It writes through NFR's public `index_documents` and `set_document_status`.
+- **Order-independent indexing:** the consumer reindexes per question, not per event.
+  - Rows for non-live versions become `retired`. The live published version is upserted, one
+    row per language.
+  - Out-of-order or replayed events therefore converge on the same state.
+  - It handles `question.published`, `question.corrected` and `question.retired`.
+- **New event:** `question.nodes_changed` (`QuestionNodesChanged`). Node-map edits change
+  what search filters on without creating a version, so the index needs a signal. This event
+  is not in 06.
+- **Document shape:** `platform.search_documents` follows 06 §E.
+  - `node_ids` holds the direct nodes plus their ancestors, so a subtree filter is a single
+    GIN overlap.
+  - The direct nodes, the primary node and the filterable metadata go in `metadata` (jsonb,
+    queried by containment).
+  - `math_tokens` holds the canonical whole expression plus its compound subtrees, at most 64.
+- **Ranking:** four candidate lists, each capped at 500, fused by RRF (k=60). The lists are
+  the `simple` tsvector, trigram `word_similarity` on folded text, trigram on the Banglish
+  romanisation (threshold 0.35), and maths-token overlap.
+  - One hit is returned per version. Its language row is chosen by the filter's language,
+    else bn.
+  - The cursor is an offset into the fused order, which is stable for an unchanged index.
+  - No claim is made about latency at scale here. The step-11 acceptance runs the
+    2,000-question / 100-query check.
+- **Admin search with `q`:** it only reaches indexed versions (published and retired).
+  `status=draft` (or in-review) with `q` matches nothing. Without `q` it is a QB list of the
+  latest version per question in every status, keyset-paged on `(updated_at, question_id)`.
+- **Scope:** results stay inside the caller's `content.read` grants.
+  - A subject grant is its subtree.
+  - A track grant is the subtrees of the track's top-level nodes (new `tax.get_track_roots`).
+  - A global grant or super admin is unrestricted.
+  - Institution scopes see nothing: bank content has no tenant grant path yet.
+- **Tenant filter:** `tenant_id` admits public rows plus that tenant's rows.
+- **Bulk (`POST /v1/admin/questions:bulk`):**
+  - Each question runs in its own savepoint. Failures are reported per item as
+    `{ok: false, error: {code, message}}`, and the call returns 200 with `results`.
+  - Tags and difficulty edit an open draft in place. Otherwise they copy the live version
+    forward into a new draft, because published versions are immutable.
+  - A version in review or verified is 409 `version_in_workflow`.
+  - `map_nodes` / `unmap_nodes` change the question-level node map. They are audited as
+    `cms.question.nodes_update` with before/after. Removing the primary node without naming
+    a new one is 422 `primary_node_required`.
+  - `retire` reuses `:retire` (it needs `content.publish`; a non-published question is 409
+    `not_published`).
+  - One summary audit row, `cms.question.bulk`, covers each call.
+- **Coverage:** `math_canonical.py`, `query.py` and the CMS `search.py` (scope enforcement)
+  are on the 95% critical-coverage list.

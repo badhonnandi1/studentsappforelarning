@@ -91,6 +91,11 @@ async def get_subtree_ids(session: AsyncSession, node_ids: Sequence[uuid.UUID]) 
     return await nodes.subtree_ids(session, node_ids)
 
 
+async def get_track_roots(session: AsyncSession, track_id: uuid.UUID) -> list[uuid.UUID]:
+    """The top-level nodes of every syllabus version of a track (a track scope as subtrees)."""
+    return await nodes.track_roots(session, track_id)
+
+
 async def get_exam_date(
     session: AsyncSession, track_id: uuid.UUID, exam_year: int
 ) -> ExamDateDTO | None:

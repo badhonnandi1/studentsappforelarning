@@ -1,4 +1,4 @@
-"""NFR (platform): platform-wide services: jobs, outbox, idempotency, runtime config.
+"""NFR (platform): platform-wide services: jobs, outbox, idempotency, runtime config, search.
 
 Public API of the module. Other modules import only from here and from ``contracts``.
 """
@@ -9,6 +9,9 @@ from typing import Any
 
 from app.modules.nfr.contracts.events import EventEnvelope, register_payload
 from app.modules.nfr.contracts.jobs import DeadLetterAware, JobContext, JobHandler
+from app.modules.nfr.contracts.search import SearchDoc, SearchFilter, SearchHit, SearchPage
+from app.modules.nfr.internal.search.documents import index_documents, set_document_status
+from app.modules.nfr.internal.search.query import search_questions
 from app.modules.nfr.internal.services.consumer import consumer
 from app.modules.nfr.internal.services.enqueue import enqueue
 from app.modules.nfr.internal.services.idempotency import Idem, idempotent
@@ -53,6 +56,10 @@ __all__ = [
     "JobHandler",
     "Periodic",
     "RelayTarget",
+    "SearchDoc",
+    "SearchFilter",
+    "SearchHit",
+    "SearchPage",
     "consumer",
     "daily_dhaka",
     "enqueue",
@@ -60,6 +67,7 @@ __all__ = [
     "get_runtime_flag",
     "hourly",
     "idempotent",
+    "index_documents",
     "invalidate_runtime_config",
     "job_handlers",
     "make_event",
@@ -71,6 +79,8 @@ __all__ = [
     "require_enabled",
     "routers",
     "run_worker_process",
+    "search_questions",
+    "set_document_status",
     "set_runtime_value",
     "unknown_queues",
 ]

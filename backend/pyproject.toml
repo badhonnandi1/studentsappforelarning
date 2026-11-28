@@ -142,4 +142,7 @@ paths = [
     "app/modules/cms/internal/services/transitions.py",
     "app/modules/cms/internal/services/verify.py",
     "app/modules/cms/internal/services/publish.py",
+    "app/modules/cms/internal/services/search.py",
+    "app/modules/nfr/internal/search/math_canonical.py",
+    "app/modules/nfr/internal/search/query.py",
 ]

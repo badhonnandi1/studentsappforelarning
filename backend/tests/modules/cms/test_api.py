@@ -96,3 +96,28 @@ async def test_route_permissions(
     lead_only = await api.post("/v1/admin/assignments", headers=h(staff.author, "k1"), json={
         "question_ids": [str(uuid.uuid4())], "assignee_id": str(uuid.uuid4()), "kind": "verify"})  # fmt: skip
     assert lead_only.status_code == 403
+
+
+async def test_search_and_bulk_over_http(
+    api: httpx.AsyncClient, grants: None, staff: Staff, tree: Tree
+) -> None:
+    del grants
+    made = ok(await api.post("/v1/admin/questions", json=question(tree).model_dump(mode="json"),
+                             headers=h(staff.author, str(uuid.uuid4()))), 201)  # fmt: skip
+    listed = ok(await api.get("/v1/admin/questions", headers=h(staff.author),
+                              params={"status": "draft", "tags": ["a"], "limit": 5}))  # fmt: skip
+    assert listed == {"items": [], "next_cursor": None}
+    listed = ok(await api.get("/v1/admin/questions", params={"status": "draft"},
+                              headers=h(staff.author)))  # fmt: skip
+    assert [i["question_id"] for i in listed["items"]] == [made["question_id"]]
+    bad = await api.get("/v1/admin/questions", params={"limit": 0}, headers=h(staff.author))
+    assert bad.status_code == 422
+    body = {"question_ids": [made["question_id"]], "action": "add_tags", "params": {"tags": ["a"]}}
+    key = str(uuid.uuid4())
+    out = ok(await api.post("/v1/admin/questions:bulk", json=body, headers=h(staff.author, key)))
+    assert out["results"][0]["ok"] is True
+    assert ok(await api.post("/v1/admin/questions:bulk", json=body,
+                             headers=h(staff.author, key))) == out  # fmt: skip
+    denied = await api.post("/v1/admin/questions:bulk", json=body,
+                            headers=h(staff.verifiers[0], str(uuid.uuid4())))  # fmt: skip
+    assert denied.status_code == 403

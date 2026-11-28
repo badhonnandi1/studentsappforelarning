@@ -1,5 +1,6 @@
 """Events QB publishes through the outbox (06 §C.7): render requests (step 5) and the
-publish, correct and retire events ``qb.set_status`` emits for the CMS workflow (step 6)."""
+publish, correct and retire events ``qb.set_status`` emits for the CMS workflow (step 6), and
+the node-mapping change bulk edit emits (step 7)."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ NOTE_READY_FOR_RENDER = "concept_note.ready_for_render"
 PUBLISHED = "question.published"
 CORRECTED = "question.corrected"
 RETIRED = "question.retired"
+NODES_CHANGED = "question.nodes_changed"
 
 
 class VersionReadyForRender(BaseModel):
@@ -66,8 +68,20 @@ class QuestionRetired(BaseModel):
     question_version_id: uuid.UUID
 
 
+class QuestionNodesChanged(BaseModel):
+    """The question's node mapping was edited (question-level, no new version); search
+    re-indexes the published version under the new nodes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question_id: uuid.UUID
+    node_ids: list[uuid.UUID]
+    primary_node_id: uuid.UUID
+
+
 register_payload(VERSION_READY_FOR_RENDER, 1, VersionReadyForRender)
 register_payload(NOTE_READY_FOR_RENDER, 1, NoteReadyForRender)
 register_payload(PUBLISHED, 1, QuestionPublished)
 register_payload(CORRECTED, 1, QuestionCorrected)
 register_payload(RETIRED, 1, QuestionRetired)
+register_payload(NODES_CHANGED, 1, QuestionNodesChanged)

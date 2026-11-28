@@ -67,6 +67,7 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/admin/papers": S, "PATCH /v1/admin/papers/{paper_id}": S,
     "POST /v1/admin/concept-notes": S, "PATCH /v1/admin/concept-notes/{note_id}": S,
     "POST /v1/admin/questions": S, "GET /v1/admin/questions/{question_id}": S,
+    "GET /v1/admin/questions": S, "POST /v1/admin/questions:bulk": S,
     "PUT /v1/admin/questions/{question_id}/draft": S,
     "POST /v1/admin/questions/{question_id}/versions": S,
     "POST /v1/admin/questions/{question_id}:preview": S,

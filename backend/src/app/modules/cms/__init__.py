@@ -18,9 +18,9 @@ __all__ = ["CODE", "SCHEMA", "job_handlers", "periodic_jobs", "routers"]
 
 
 def routers() -> list[Any]:
-    from app.modules.cms.internal.routes import admin_queues, admin_workflow
+    from app.modules.cms.internal.routes import admin_queues, admin_search, admin_workflow
 
-    return [admin_workflow.router, admin_queues.router]
+    return [admin_search.router, admin_workflow.router, admin_queues.router]
 
 
 def job_handlers() -> dict[str, Any]:

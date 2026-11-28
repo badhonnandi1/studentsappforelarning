@@ -45,9 +45,7 @@ async def _check_refs(session: AsyncSession, body: VersionIn) -> None:
         )
 
 
-async def _check_nodes(
-    session: AsyncSession, node_ids: list[uuid.UUID], primary: uuid.UUID
-) -> None:
+async def check_nodes(session: AsyncSession, node_ids: list[uuid.UUID], primary: uuid.UUID) -> None:
     if primary not in node_ids:
         raise ValidationAppError(
             "The primary node must be one of node_ids", details={"field": "primary_node_id"}
@@ -109,7 +107,7 @@ async def create_question(
     tenant_id: uuid.UUID | None = None,
 ) -> CreatedVersion:
     validation.check(body.type, body.version).raise_if_errors()
-    await _check_nodes(session, body.node_ids, body.primary_node_id)
+    await check_nodes(session, body.node_ids, body.primary_node_id)
     await _check_refs(session, body.version)
     question = Question(
         id=uuid7(), type=body.type, tenant_id=tenant_id, status="draft",

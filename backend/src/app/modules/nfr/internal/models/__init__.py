@@ -3,6 +3,7 @@
 from app.modules.nfr.internal.models.config import IdempotencyKey, RuntimeConfig
 from app.modules.nfr.internal.models.outbox import OutboxEvent, RelayCheckpoint
 from app.modules.nfr.internal.models.queue import DeadJob, Job, ProcessedEvent
+from app.modules.nfr.internal.models.search import SearchDocument
 
 __all__ = [
     "DeadJob",
@@ -12,4 +13,5 @@ __all__ = [
     "ProcessedEvent",
     "RelayCheckpoint",
     "RuntimeConfig",
+    "SearchDocument",
 ]
