@@ -93,6 +93,8 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/friends/code:rotate": U, "POST /v1/friends": U, "DELETE /v1/friends/{user_id}": U,
     "POST /v1/admin/products": S, "PATCH /v1/admin/products/{product_id}": S,
     "POST /v1/admin/quota-policies": S, "PATCH /v1/admin/quota-policies/{policy_id}": S,
+    "GET /v1/admin/gam/flags": S, "POST /v1/admin/gam/flags/{user_id}:decide": S,
+    "POST /v1/admin/gam/rules": S, "POST /v1/admin/gam/boards:rebuild": S,
 }  # fmt: skip
 PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key": "kill.tutor",
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),

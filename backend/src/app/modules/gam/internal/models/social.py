@@ -6,11 +6,11 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db_base import Base, created_at, tstz
+from app.core.db_base import Base, created_at, tstz, updated_at
 
 
 def _user() -> Mapped[uuid.UUID]:
@@ -43,7 +43,11 @@ class FriendLink(Base):
 
 class BoardFlag(Base):
     __tablename__ = "board_flags"
-    __table_args__ = (CheckConstraint("flag_count >= 0", name="flag_count"), {"schema": "rewards"})
+    __table_args__ = (
+        CheckConstraint("flag_count >= 0", name="flag_count"),
+        Index("ix_board_flags_hidden", "user_id", postgresql_where=text("hidden_from_boards")),
+        {"schema": "rewards"},
+    )
 
     user_id: Mapped[uuid.UUID] = _user()
     flag_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
@@ -52,6 +56,10 @@ class BoardFlag(Base):
     reason: Mapped[str | None] = mapped_column(Text)
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     reviewed_at: Mapped[datetime | None] = tstz()
+    last_flag_at: Mapped[datetime | None] = tstz()
+    recent: Mapped[dict[str, int]] = mapped_column(JSONB, nullable=False,
+                                                   server_default=text("'{}'::jsonb"))  # fmt: skip
+    updated_at: Mapped[datetime] = updated_at()
 
 
 class LeaderboardSnapshot(Base):

@@ -30,6 +30,7 @@ class AnswerRecorded(BaseModel):
     marks_awarded: Decimal
     time_spent_ms: int
     effective_dhaka_date: date
+    rapid_guess: bool = False  # GAM's board flags (07 §C.3 flags.py)
 
 
 register_payload(ANSWER_RECORDED, 1, AnswerRecorded)

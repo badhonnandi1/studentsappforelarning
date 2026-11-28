@@ -21,6 +21,8 @@ Other modules import only from here and from ``gam.contracts``.
 - ``reward_keys``: the only builder of ledger idempotency keys.
 - Leaderboards (step 8): the ``gam.board.apply`` consumer of ``reward.granted`` (registered on
   import), ``gam.board.rebuild`` and the daily ``gam.board.rollover``; ``GET /v1/leaderboards``.
+- Friends (``/v1/friends``); board flags (the ``gam.board.flags`` consumer of
+  ``answer.recorded`` and ``gam.board.member``); staff routes under ``/v1/admin/gam``.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ from app.modules.gam.contracts.rewards import (
     StreakView,
 )
 from app.modules.gam.internal.boards import apply as _board_consumer  # noqa: F401  (registers it)
+from app.modules.gam.internal.services import flags as _flag_consumer  # noqa: F401  (registers it)
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
 from app.modules.gam.internal.services.rebuild import Rebuilt, rebuild_totals
 from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
@@ -66,16 +69,17 @@ __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
 
 
 def routers() -> list[Any]:
-    from app.modules.gam.internal.routes import boards, friends, rewards
+    from app.modules.gam.internal.routes import admin, boards, friends, rewards
 
-    return [rewards.router, boards.router, friends.router]
+    return [rewards.router, boards.router, friends.router, admin.router]
 
 
 def job_handlers() -> dict[str, Any]:
     from app.modules.gam.internal.boards import rebuild, rollover
-    from app.modules.gam.internal.services import repair, session_rewards, settle_job
+    from app.modules.gam.internal.services import flags, repair, session_rewards, settle_job
 
     return {
+        flags.MEMBER_KIND: flags.handle_member,
         rebuild.KIND: rebuild.handle,
         rollover.KIND: rollover.handle,
         settle_job.KIND: settle_job.handle,

@@ -64,22 +64,27 @@ def entries(events: Iterable[EventEnvelope]) -> list[Entry]:
     return out
 
 
+def track_matches(track: str, wanted: str | None) -> bool:
+    """``wanted`` is ``{track_id}.{exam_year}``, a bare ``{track_id}`` (every year) or None."""
+    return wanted is None or track == wanted or track.split(".", 1)[0] == wanted
+
+
 async def plan(
     session: AsyncSession, rows: list[Entry], *, period: keys.Period | None = None,
-    track: str | None = None,
+    track: str | None = None, ignore_hidden: bool = False,
 ) -> dict[str, Board]:  # fmt: skip
     """Boards → entries in ledger order; ``period`` and ``track`` narrow it (the rebuild)."""
     users = {r.user_id for r in rows}
     enrolments = await auth.get_enrolments(session, {r.enrolment_id for r in rows})
     profiles = await auth.get_board_profiles(session, users)
-    hidden = await social.hidden(session, users)
+    hidden = set() if ignore_hidden else await social.hidden(session, users)
     boards: dict[str, Board] = {}
     for r in sorted(rows, key=lambda r: keys.position(r.recorded_at, r.transaction_id)):
         enrolment, profile = enrolments.get(r.enrolment_id), profiles.get(r.user_id)
         if enrolment is None or r.user_id in hidden:
             continue
         t = keys.track_part(enrolment.track_id, enrolment.exam_year)
-        if track is not None and t != track:
+        if not track_matches(t, track):
             continue
         where = keys.audiences(profile.district_id if profile else None,
                                profile.institution_id if profile else None)  # fmt: skip

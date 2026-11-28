@@ -57,7 +57,8 @@ def _prune(recent: dict[str, float]) -> None:
 
 async def _swap(redis: Redis, period: keys.Period, track: str | None, sums: Scores,
                 recent: Scores) -> None:  # fmt: skip
-    pattern = f"lb:{period.name}:{period.key}:{track or '*'}:*"
+    part = "*" if track is None else track if "." in track else f"{track}.*"
+    pattern = f"lb:{period.name}:{period.key}:{part}:*"
     existing = {k.decode() async for k in redis.scan_iter(match=pattern, count=1000)}
     tag = uuid7().hex
     temp = {key: f"lb:tmp:{tag}:{key.removeprefix('lb:')}" for key in sums}

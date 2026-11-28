@@ -20,7 +20,7 @@ from tests.modules.prac.conftest import NOW, Bank, answer, body, live, start
 pytestmark = [pytest.mark.db, pytest.mark.usefixtures("app_redis")]
 RECORDED_FIELDS = {"answer_id", "context", "session_id", "question_id", "question_version_id",
                    "topic_node_ids", "is_correct", "marks_awarded", "time_spent_ms",
-                   "effective_dhaka_date"}  # fmt: skip
+                   "effective_dhaka_date", "rapid_guess"}  # fmt: skip
 
 
 async def _session_with(session: AsyncSession, bank: Bank) -> str:

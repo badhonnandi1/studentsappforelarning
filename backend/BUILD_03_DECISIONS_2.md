@@ -312,3 +312,58 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
 - **List:** `GET /v1/friends` returns `{items: [{user_id, first_name, institution_name,
   since}]}`, newest link first, through `auth.get_board_profiles`. The institution name
   follows `Accept-Language`.
+
+### Step 8 (part 3): board flags and GAM admin
+
+- **Signal:** `answer.recorded` gains `rapid_guess: bool` (PRAC's `RAPID_GUESS` answer flag).
+  It is a boolean with no PII. GAM reads the event type as a literal string, because its
+  module edges do not include PRAC.
+- **Counting:** the `gam.board.flags` consumer counts the rapid guesses in a batch. It adds
+  them to `flag_count` and to `recent`, a jsonb map of counts per Dhaka day that keeps the
+  last 7 days, keyed by the answer's `effective_dhaka_date`. `board_flags` gained three
+  columns for this: `last_flag_at`, `recent` and `updated_at`. It also gained a partial index
+  on hidden users. 01 §3.13 lists only the counter, and this is the 7-day window that 07 asks
+  for.
+  - The row is created with ON CONFLICT DO NOTHING and then locked FOR UPDATE.
+- **Auto-hide:** when `sum(recent)` reaches `boards.auto_hide_flags_7d`, the learner is
+  hidden with the reason `auto_rapid_guess`.
+  - The threshold comes from the rule set in force (seeded at 20).
+  - XP is never changed (C12); only the boards change.
+  - Old answers replayed later count by their effective date, so a backlog older than 7 days
+    does not hide anyone.
+- **Board membership:** the boards change through the `gam.board.member` job, which runs
+  after the commit and reads the committed row.
+  - A hidden learner is ZREM'd from the current-period boards that their ledger rows map to.
+  - A shown learner has their totals re-planned and re-set. Their positions inside the apply
+    window are added to the markers, so redelivered entries are not counted twice.
+  - Closed periods keep their snapshots. The read leaves currently hidden learners out of
+    those snapshots, and ranks close up.
+  - This is a targeted step rather than a full rebuild per decision, so one review does not
+    rescan every partition.
+- **Review:**
+  - `POST /v1/admin/gam/flags/{user_id}:decide {hide, reason}` requires `gam.review` and an
+    `Idempotency-Key`, and it is audited as `gam.board_flag.decide` with the reason.
+  - It sets `reviewed_by` and `reviewed_at`.
+  - Showing a learner clears `recent`, so 20 new flags are needed to hide them again. Without
+    this, a reviewed learner would be re-hidden by the next single flag.
+  - A user with no row returns 404 `flag_not_found`.
+  - `GET /v1/admin/gam/flags?hidden=` lists the most recently flagged first, with a keyset
+    cursor on `(last_flag_at, user_id)`.
+- **Rules (`POST /v1/admin/gam/rules`, `gam.rules`):**
+  - The body is `{effective_from, rules}`. The version is max+1 under an advisory lock.
+  - The full RuleSet is validated (strict, extra fields forbidden) and stored without
+    `version` or `effective_from`, matching the v1 seed.
+  - `effective_from` must be at or after the next Dhaka midnight, else 422
+    `invalid_effective_from`. A version that starts at the same moment is 409
+    `duplicate_effective_from`.
+  - Audited as `gam.rules.publish`. The process cache is cleared, and other processes pick
+    the version up within the cache's 60 s TTL, which is before it takes effect.
+- **Rebuild (`POST /v1/admin/gam/boards:rebuild`, `gam.rules`):**
+  - The body is `{period, period_key?, track_id?}`, and the response is 202 `{job_id}`.
+  - A `track_id` with no exam year rebuilds the boards for every year of that track, so
+    `plan` and the rebuild's SCAN now accept the bare track id.
+  - A period that has not started is 422 `invalid_period_key`.
+  - The request has no dedupe; `Idempotency-Key` covers retries.
+  - Audited as `gam.boards.rebuild`.
+- **Seeding:** in tests, staff hold `gam.review` and `gam.rules`. The real seeding is in
+  b03_13 (step 14).

@@ -107,7 +107,8 @@ async def board_view(
         entries = await social.snapshot(
             session, keys.board_name(p, track, audience, audience_id), p.key
         )
-        ordered = [(e["user_id"], int(e["xp"])) for e in entries or []]
+        gone = {str(u) for u in await social.hidden(session)}  # hidden since the close
+        ordered = [(e["user_id"], int(e["xp"])) for e in entries or [] if e["user_id"] not in gone]
         top, me = _from_list(ordered if audience in ("national", "district") else [], me_id, skip)
     elif audience == "friends":
         key = keys.board_key(p, track, "national", "all")

@@ -105,3 +105,17 @@ async def has_xp_before(
 ) -> bool:
     stmt = select(T.id).where(T.user_id.in_(set(user_ids)), T.kind == "xp", T.recorded_at < before)
     return (await session.scalar(stmt.limit(1))) is not None
+
+
+async def xp_rows_of(
+    session: AsyncSession, user_id: uuid.UUID, starts: datetime | None, ends: datetime | None
+) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None, int, datetime]]:
+    """One user's XP rows in a period (one partition): ``xp_page``'s shape."""
+    stmt = select(T.user_id, T.id, T.track_enrolment_id, T.amount, T.recorded_at).where(
+        T.user_id == user_id, T.kind == "xp")  # fmt: skip
+    if starts is not None:
+        stmt = stmt.where(T.recorded_at >= starts)
+    if ends is not None:
+        stmt = stmt.where(T.recorded_at < ends)
+    rows = await session.execute(stmt.order_by(T.recorded_at, T.id))
+    return [(u, i, e, a, r) for u, i, e, a, r in rows]

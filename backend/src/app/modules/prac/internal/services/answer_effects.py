@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules import anl, gam, nfr, qb, tax
 from app.modules.prac.contracts.events import ANSWER_RECORDED, AnswerRecorded
 from app.modules.prac.internal.models import AttemptAnswer
-from app.modules.prac.internal.models.attempt import REPEAT_SUPPRESSED
+from app.modules.prac.internal.models.attempt import RAPID_GUESS, REPEAT_SUPPRESSED
 from app.modules.prac.internal.repositories import attempts
 from app.modules.prac.internal.services import notebook, reward_context
 
@@ -72,6 +72,7 @@ async def apply(
         topic_node_ids=[node, *reversed([n.id for n in chain])], is_correct=row.is_correct,
         marks_awarded=row.marks_awarded, time_spent_ms=row.time_spent_ms,
         effective_dhaka_date=row.effective_dhaka_date,
+        rapid_guess=bool(row.flags & RAPID_GUESS),
     )  # fmt: skip
     await nfr.publish(session, nfr.make_event(
         ANSWER_RECORDED, aggregate_type="answer", aggregate_id=row.id,

@@ -53,9 +53,14 @@ def upgrade() -> None:
         sa.Column("reason", sa.Text),
         sa.Column("reviewed_by", UUID(as_uuid=True)),
         sa.Column("reviewed_at", TSTZ),
+        sa.Column("last_flag_at", TSTZ),
+        sa.Column("recent", JSONB, nullable=False, server_default=sa.text("'{}'::jsonb")),
+        sa.Column("updated_at", TSTZ, nullable=False, server_default=NOW),
         sa.CheckConstraint("flag_count >= 0", name="flag_count"),
         schema=S,
     )
+    op.create_index("ix_board_flags_hidden", "board_flags", ["user_id"], schema=S,
+                    postgresql_where=sa.text("hidden_from_boards"))  # fmt: skip
     op.create_table(
         "leaderboard_snapshots",
         sa.Column("board_key", sa.Text, primary_key=True),
