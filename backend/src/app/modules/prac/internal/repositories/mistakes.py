@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,3 +59,18 @@ async def open_counts(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UU
     rows = await session.execute(select(m.subject_node_id, func.count()).where(
         m.user_id == user_id, m.status == "open").group_by(m.subject_node_id))  # fmt: skip
     return {subject: count for subject, count in rows}  # noqa: C416
+
+
+async def page_open(
+    session: AsyncSession, user_id: uuid.UUID, subject_node_id: uuid.UUID | None,
+    after: tuple[datetime, uuid.UUID] | None, limit: int,
+) -> Sequence[MistakeEntry]:  # fmt: skip
+    """``GET /v1/practice/mistakes``: oldest first, keyset on ``(last_answer_at, question_id)``."""
+    m = MistakeEntry
+    stmt = select(m).where(m.user_id == user_id, m.status == "open")
+    if subject_node_id is not None:
+        stmt = stmt.where(m.subject_node_id == subject_node_id)
+    if after is not None:
+        stmt = stmt.where(tuple_(m.last_answer_at, m.question_id) > after)
+    return (await session.scalars(stmt.order_by(m.last_answer_at, m.question_id)
+                                  .limit(limit))).all()  # fmt: skip

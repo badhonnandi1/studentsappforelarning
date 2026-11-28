@@ -97,6 +97,12 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/push-tokens": U, "DELETE /v1/push-tokens/{token_id}": U,
     "GET /v1/notification-preferences": U, "PUT /v1/notification-preferences": U,
     "GET /v1/countdowns": U,
+    "GET /v1/practice/mistakes": U, "GET /v1/practice/bookmark-folders": U,
+    "POST /v1/practice/bookmark-folders": U, "PATCH /v1/practice/bookmark-folders/{folder_id}": U,
+    "DELETE /v1/practice/bookmark-folders/{folder_id}": U, "GET /v1/practice/bookmarks": U,
+    "PUT /v1/practice/bookmarks/{question_id}": U, "DELETE /v1/practice/bookmarks/{question_id}": U,
+    "PUT /v1/practice/notes/{question_id}": U, "DELETE /v1/practice/notes/{question_id}": U,
+    "POST /v1/questions/{question_id}/error-reports": U,
     "POST /v1/admin/templates": S, "PATCH /v1/admin/templates/{code}": S,
     "GET /v1/admin/gam/flags": S, "POST /v1/admin/gam/flags/{user_id}:decide": S,
     "POST /v1/admin/gam/rules": S, "POST /v1/admin/gam/boards:rebuild": S,
@@ -110,7 +116,8 @@ PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key"
           "user_id": str(uuid.uuid4()),
           "note_id": str(uuid.uuid4()), "question_id": str(uuid.uuid4()),
           "import_id": str(uuid.uuid4()), "product_id": str(uuid.uuid4()),
-          "policy_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4())}  # fmt: skip
+          "policy_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4()),
+          "folder_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

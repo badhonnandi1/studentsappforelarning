@@ -80,7 +80,7 @@ from app.modules.qb.internal.services.learner_read import (
     get_primary_nodes,
     list_papers,
 )
-from app.modules.qb.internal.services.listing import list_questions, question_rows
+from app.modules.qb.internal.services.listing import current_rows, list_questions, question_rows
 from app.modules.qb.internal.services.media import (
     attach_media,
     media_of,
@@ -147,6 +147,7 @@ __all__ = [
     "concept_note_for",
     "create_import",
     "create_question",
+    "current_rows",
     "edit_metadata",
     "forget_versions",
     "get_concept_note",

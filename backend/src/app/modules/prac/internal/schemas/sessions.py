@@ -112,6 +112,7 @@ class QuestionPayload(BaseModel):
     marks: Decimal
     time_estimate_s: int
     subparts: list[SubpartOut] = Field(default_factory=list)
+    note: str | None = None  # the learner's own note on this question (01 §3.9)
 
 
 class ConceptCard(BaseModel):

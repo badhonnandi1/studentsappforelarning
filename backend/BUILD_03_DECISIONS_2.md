@@ -479,3 +479,47 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
     Staff `plan.templates` with an `Idempotency-Key`.
   - Each write clears this process's template cache; other processes pick up the change
     within 60 seconds.
+
+### Step 10: PRAC personal
+
+- **Migration `b03_06`** runs after `b03_11`: the numbers are 07's, the order is the order in
+  which the steps were built.
+- **Folder delete:** `bookmarks.folder_id` is `ON DELETE CASCADE`. 07 §D.2 says deleting a
+  folder deletes its bookmarks, which overrides 01's `SET NULL`. An unfiled bookmark of the
+  same question is a separate row and stays.
+- **Uniqueness:** `UNIQUE NULLS NOT DISTINCT (user_id, question_id, folder_id)` (PG15+). A
+  question has at most one unfiled bookmark and one per folder. `PUT` is idempotent and
+  returns the existing row with its original `created_at`.
+- **Limits:**
+  - Folder names are 1–40 and notes 1–2000 at the API (07). The DB CHECKs allow 60 and
+    4000 (01), which leaves room to relax the API limits without a migration.
+  - At most 50 folders per user (01); one more returns 422 `folder_limit`.
+  - Folder names are unique per user (409 `folder_exists`).
+  - Folder writes take a per-user advisory lock, so the count and name checks cannot race.
+- **Seen rule (not in 07):** a question can be bookmarked or noted only after it was served
+  in one of the learner's sessions or answered by them. Otherwise it is 404
+  `question_not_found`. Without this rule, any question id would return its snippet, which
+  would leak paid stems.
+- **Deletes** of a bookmark or note are scoped to the caller and return 204 even when there
+  was nothing to delete.
+- **Bookmark list:** `GET /v1/practice/bookmarks` without `folder_id` lists every folder and
+  the unfiled bucket, newest first.
+  - The keyset is `(created_at, id)`.
+  - `snippet` is the current version's snippet in the reader's language, falling back to
+    Bangla, read in one batched QB call (`qb.current_rows`).
+  - Another user's `folder_id` is 404 `folder_not_found`.
+- **Notes on the session payload:** `QuestionPayload.note` is filled by one batched PK read
+  each time the session is read (01 §3.9). New dicts are built so the cached payload is
+  never changed.
+- **Mistakes list:** `GET /v1/practice/mistakes` lists open entries, oldest `last_answer_at`
+  first, with keyset `(last_answer_at, question_id)`.
+  - `subject` is `{id, name}`, with the name in the reader's language.
+  - `counts_by_subject` covers all open entries (not just the page), largest first.
+- **Error reports:** `POST /v1/questions/{question_id}/error-reports` hands off to
+  `cms.create_error_report`, which applies moderation, the daily limit of 20 and the
+  merge-into-open rule.
+  - The path's question must own `question_version_id`, otherwise 404.
+  - `text` is capped at 500 at the API.
+  - `Idempotency-Key` is optional, as it is for folder creation (14: O).
+  - The response is `{report_id, status}`. A report that CMS merges into an open report
+    for the same question keeps its own id and returns status `merged`.

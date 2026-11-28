@@ -17,7 +17,7 @@ The AI tutor (B4) and exams (B5) are out of scope.
 | 7 | Session completion and `/v1/home` | done |
 | 8 | Leaderboards, friends, anti-abuse flags | done: boards, read, rollover, friends, flags review, GAM admin |
 | 9 | PLAN inbox and push (`b03_11`) | done: inbox, push (FCM + fake), tokens, preferences, quiet hours, countdowns, study hour, streak reminders, template editor |
-| 10 | PRAC personal (`b03_06`): bookmarks, folders, notes, error reports | — |
+| 10 | PRAC personal (`b03_06`): bookmarks, folders, notes, error reports | done: mistakes list, folders (50, unique names), bookmarks (seen rule, snippets, keyset), notes on the session payload, error reports via CMS |
 | 11 | CMS-04a practice rescoring (`b03_12`) | — |
 | 12 | Telemetry: `POST /v1/events:batch` → Redis stream → S3 | — |
 | 13 | Rebuild audit job, replay harness, load scenarios | — |

@@ -3,7 +3,7 @@ a reviewer shows or hides them (audited); the boards follow; closed snapshots le
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -148,7 +148,8 @@ async def test_rules_publish_and_rebuild_request(
     def key() -> dict[str, str]:
         return staff | {"Idempotency-Key": str(uuid7())}
 
-    tomorrow = "2026-11-29T00:00:00+06:00"  # NOON is 2026-11-28 in Dhaka
+    # The route checks against the real clock, so "tomorrow" is the next Dhaka day from now.
+    tomorrow = f"{dhaka_date(datetime.now(UTC)) + timedelta(days=1)}T00:00:00+06:00"
     rules = {k: v for k, v in RULES_V1.items() if k not in {"version", "effective_from"}}
     too_soon = await api.post("/v1/admin/gam/rules", headers=key(),
                               json={"effective_from": NOON.isoformat(), "rules": rules})  # fmt: skip

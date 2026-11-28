@@ -106,3 +106,16 @@ async def question_rows(
     )
     found = {v.id: (q, v) for q, v in (await session.execute(stmt)).all()}
     return await _rows(session, [found[i] for i in version_ids if i in found])
+
+
+async def current_rows(
+    session: AsyncSession, question_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, QuestionRow]:
+    """The current version's row of each question that has one, by question id (snippets for
+    bookmarks)."""
+    if not question_ids:
+        return {}
+    stmt = (select(Question, QV).join(QV, QV.id == Question.current_version_id)
+            .where(Question.id.in_(question_ids)))  # fmt: skip
+    rows = await _rows(session, [(q, v) for q, v in (await session.execute(stmt)).all()])
+    return {r.question_id: r for r in rows}

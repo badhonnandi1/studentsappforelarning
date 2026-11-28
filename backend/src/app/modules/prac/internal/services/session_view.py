@@ -16,7 +16,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.core.security.actor import Actor
 from app.modules import auth, qb
 from app.modules.prac.internal.models import PracticeSession
-from app.modules.prac.internal.repositories import attempts
+from app.modules.prac.internal.repositories import attempts, personal
 from app.modules.prac.internal.repositories import sessions as repo
 from app.modules.prac.internal.services import payload
 
@@ -47,6 +47,8 @@ async def _answers(session: AsyncSession, row: PracticeSession) -> list[dict[str
 async def view(session: AsyncSession, row: PracticeSession, *, lite: bool) -> dict[str, Any]:
     lang = await _lang(session, row)
     items = await payload.build(session, await repo.items_of(session, row.id), lang=lang, lite=lite)
+    notes = await personal.notes_of(session, row.user_id, {i["question_id"] for i in items})
+    items = [{**i, "note": notes.get(i["question_id"])} for i in items]
     return {
         "session_id": row.id, "mode": row.mode, "kind": row.kind, "status": row.status,
         "items": items, "time_limit_s": row.time_limit_s,
