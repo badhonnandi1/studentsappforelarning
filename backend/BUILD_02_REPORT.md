@@ -14,7 +14,7 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 |---|---|---|
 | 1 | TAX: `b02_01`–`b02_02`, tree service, copy-forward, cached public reads, admin API, seed | done |
 | 2 | AUTH-05 enrolments (`b02_03`), `profiles.board_code` FK | done |
-| 3 | QB answer-key types, validators, comparators | — |
+| 3 | QB answer-key types, validators, comparators | done |
 | 4 | QB models (`b02_04`–`b02_09`) and services | — |
 | 5 | KaTeX Node CLI, render job, preview | — |
 | 6 | CMS workflow (`b02_10`), blind verification, publish | — |
@@ -100,6 +100,42 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
   cleared. `PUT /v1/me/profile` now checks the code through `tax.board_exists()` and returns
   `422` (field `board_code`), not an integrity error.
 - **Not audited.** Enrolment is a student's own write, like the B1 profile; the event records it.
+
+### Step 3 (QB answer-key types)
+
+- **Keys carry their `type`; responses do not.** `answer_key` JSON is a pydantic discriminated
+  union on `type`, and `parse_key(type, data)` also checks that it matches the question's type.
+  Responses use the B3 wire shapes from 07 §D (`{selected}`, `{value}`, `{text}`, `{pairs}`,
+  `{bool}`, `{blanks}`), which carry no type, so `parse_response(type, data)` picks the model.
+  `Response` is a plain union of those six models, not a discriminated one.
+- **MCQ keys** (single, multi-statement, stimulus) are `{"correct": [label]}`, a one-item list.
+  This follows 01's example (`{"correct":["ga"]}`) and the `{selected: [label]}` response.
+  Comparison uses sets, so it ignores order. A multi-statement question's options are the
+  combinations ("i and ii" …), so its key is still one label (06 §C.4).
+- **Labels** are 1–8 lower-case Latin letters, digits or Bangla characters (`ka`, `a`, `ক`, `i`).
+- **Written types** (CQ, short, essay) store `{"type": …}` only. Model answers and rubrics live
+  in `cq_subparts` and `rubric_points` (01 §3.6), and their checks (CQ subparts sum to marks,
+  rubric sums) are step 4's `validation.py`. For these types `keys_equal` is always true:
+  verification is a confirmation, and CMS asks for two of them for CQ.
+- **Fill-in:** 1–10 blanks, each with 1–5 accepted answers of up to 200 characters that must
+  differ after normalisation. The blank limit is mine; 06 gives only the per-blank count.
+  Normalisation reuses `shared.bangla_text.normalise` (NFC, zero-width removed, Bangla digits
+  to ASCII, case, whitespace). Every blank must be right. A response with a different number of
+  blanks is wrong; one with every blank empty is a skip.
+- **Matching:** 2–10 pairs, one-to-one. All or nothing at P0. `partial_matching=True` exists for
+  later: marks per correct pair, with no deduction.
+- **Numeric:** `value` plus exactly one of `tolerance_abs` (≥ 0) or `tolerance_rel` (0–1, a
+  fraction of `|value|`; a zero value cannot take a relative tolerance). The arithmetic is
+  `Decimal`, so 0.3 ± 0.1 accepts 0.4 exactly, and the boundary is inclusive. For verification,
+  two keys agree when each value is inside the other key's tolerance.
+- **Negative marking** is the marks deducted per wrong answer (0.25 or 0.5, as in 07's
+  `negative_marking.per_wrong`), not a fraction of the question's marks. The two are the same
+  for the usual 1-mark MCQ.
+- **Booleans are strict**, so `"yes"` is not `true`.
+- **`Score`** is `(outcome: correct|wrong|skipped|manual, marks_awarded)` plus an `is_correct`
+  property; written answers are `manual` with `None` marks.
+- **Critical-path coverage (addition).** `question_types.py`, `key_compare.py` and `scoring.py`
+  are on the 95% list, since they decide marks. They are at 100%.
 
 ## Acceptance criteria (06 §F.1)
 

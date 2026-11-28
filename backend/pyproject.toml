@@ -134,4 +134,7 @@ paths = [
     "app/modules/auth/internal/services/*",
     "app/modules/auth/internal/providers/*",
     "app/modules/ops/internal/services/audit*",
+    "app/modules/qb/contracts/question_types.py",
+    "app/modules/qb/internal/services/key_compare.py",
+    "app/modules/qb/internal/services/scoring.py",
 ]
