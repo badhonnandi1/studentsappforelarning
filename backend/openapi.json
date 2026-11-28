@@ -532,6 +532,43 @@
         "title": "ConceptCard",
         "type": "object"
       },
+      "ConceptNoteOut": {
+        "properties": {
+          "html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "html",
+          "node_id"
+        ],
+        "title": "ConceptNoteOut",
+        "type": "object"
+      },
       "ConsentDocumentOut": {
         "properties": {
           "body_markdown": {
@@ -668,6 +705,24 @@
           "body"
         ],
         "title": "ContentIn",
+        "type": "object"
+      },
+      "Countdown": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_name",
+          "days"
+        ],
+        "title": "Countdown",
         "type": "object"
       },
       "CustomFilters": {
@@ -1013,6 +1068,43 @@
         "title": "DraftIn",
         "type": "object"
       },
+      "EnrolmentCard": {
+        "properties": {
+          "enrolment_id": {
+            "format": "uuid",
+            "title": "Enrolment Id",
+            "type": "string"
+          },
+          "exam_year": {
+            "title": "Exam Year",
+            "type": "integer"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          },
+          "track_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Name"
+          }
+        },
+        "required": [
+          "enrolment_id",
+          "track_id",
+          "track_name",
+          "exam_year"
+        ],
+        "title": "EnrolmentCard",
+        "type": "object"
+      },
       "EnrolmentIn": {
         "additionalProperties": false,
         "properties": {
@@ -1268,6 +1360,29 @@
         "title": "ExamDatesOut",
         "type": "object"
       },
+      "GoalSmall": {
+        "properties": {
+          "goal_xp": {
+            "title": "Goal Xp",
+            "type": "integer"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xp",
+          "goal_xp",
+          "reached"
+        ],
+        "title": "GoalSmall",
+        "type": "object"
+      },
       "GrantIn": {
         "additionalProperties": false,
         "properties": {
@@ -1489,6 +1604,61 @@
           "items"
         ],
         "title": "HistoryOut",
+        "type": "object"
+      },
+      "HomeOut": {
+        "properties": {
+          "banners": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Banners",
+            "type": "array"
+          },
+          "countdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Countdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enrolment": {
+            "$ref": "#/components/schemas/EnrolmentCard"
+          },
+          "mistakes_open": {
+            "title": "Mistakes Open",
+            "type": "integer"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/PathStep"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "rewards": {
+            "$ref": "#/components/schemas/SummarySmall"
+          },
+          "tomorrow": {
+            "$ref": "#/components/schemas/Tomorrow"
+          }
+        },
+        "required": [
+          "enrolment",
+          "path",
+          "tomorrow",
+          "mistakes_open",
+          "countdown",
+          "rewards",
+          "banners"
+        ],
+        "title": "HomeOut",
         "type": "object"
       },
       "IdentitiesOut": {
@@ -2956,6 +3126,95 @@
         "title": "Page[TermOut]",
         "type": "object"
       },
+      "PaperDetail": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "exam_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Name"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "paper_id": {
+            "format": "uuid",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_marks": {
+            "title": "Total Marks",
+            "type": "string"
+          },
+          "track_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Track Ids",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper_id",
+          "title",
+          "board",
+          "year",
+          "unit",
+          "total_marks",
+          "duration_min",
+          "question_count",
+          "kind",
+          "exam_name",
+          "track_ids"
+        ],
+        "title": "PaperDetail",
+        "type": "object"
+      },
       "PaperIn": {
         "additionalProperties": false,
         "properties": {
@@ -3071,6 +3330,69 @@
           "duration_min"
         ],
         "title": "PaperIn",
+        "type": "object"
+      },
+      "PaperOut": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "paper_id": {
+            "format": "uuid",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_marks": {
+            "title": "Total Marks",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper_id",
+          "title",
+          "board",
+          "year",
+          "unit",
+          "total_marks",
+          "duration_min",
+          "question_count"
+        ],
+        "title": "PaperOut",
         "type": "object"
       },
       "PaperPatch": {
@@ -3206,6 +3528,69 @@
           }
         },
         "title": "PaperPatch",
+        "type": "object"
+      },
+      "PapersOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PapersOut",
+        "type": "object"
+      },
+      "PathStep": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "progress_pct": {
+            "title": "Progress Pct",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "current",
+              "locked",
+              "free"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "name",
+          "state",
+          "progress_pct"
+        ],
+        "title": "PathStep",
         "type": "object"
       },
       "PendingGoalOut": {
@@ -5537,6 +5922,29 @@
         "title": "StepUpSendIn",
         "type": "object"
       },
+      "StreakSmall": {
+        "properties": {
+          "at_risk": {
+            "title": "At Risk",
+            "type": "boolean"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "today_counted": {
+            "title": "Today Counted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "length",
+          "today_counted",
+          "at_risk"
+        ],
+        "title": "StreakSmall",
+        "type": "object"
+      },
       "SubmitIn": {
         "additionalProperties": false,
         "properties": {
@@ -5749,6 +6157,32 @@
           "streak"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "SummarySmall": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/GoalSmall"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakSmall"
+          },
+          "xp_total": {
+            "title": "Xp Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xp_total",
+          "level",
+          "goal",
+          "streak"
+        ],
+        "title": "SummarySmall",
         "type": "object"
       },
       "SyncAnswer": {
@@ -6079,6 +6513,41 @@
           "user"
         ],
         "title": "TokenPair",
+        "type": "object"
+      },
+      "Tomorrow": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "review_mistakes",
+              "weak_topic",
+              "next_topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "Tomorrow",
         "type": "object"
       },
       "TotalsOut": {
@@ -11035,6 +11504,65 @@
         ]
       }
     },
+    "/v1/concept-notes/{note_id}": {
+      "get": {
+        "operationId": "get_concept_note_v1_concept_notes__note_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptNoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Concept Note",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
     "/v1/config/client": {
       "get": {
         "operationId": "client_config_v1_config_client_get",
@@ -11110,6 +11638,56 @@
         "summary": "Consent Document",
         "tags": [
           "reference"
+        ]
+      }
+    },
+    "/v1/home": {
+      "get": {
+        "operationId": "get_home_v1_home_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "enrolment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enrolment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Home",
+        "tags": [
+          "practice"
         ]
       }
     },
@@ -11929,6 +12507,209 @@
         "summary": "Node",
         "tags": [
           "curriculum"
+        ]
+      }
+    },
+    "/v1/papers": {
+      "get": {
+        "operationId": "list_papers_v1_papers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Board"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 1990,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "track_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Track Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PapersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Papers",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}": {
+      "get": {
+        "operationId": "get_paper_v1_papers__paper_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Paper",
+        "tags": [
+          "practice"
         ]
       }
     },

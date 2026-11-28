@@ -179,3 +179,40 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   (see part 2 for the rule).
 - **`answer_result.py`:** the learner's `AnswerResult` moved out of `answer_save` so the
   completion can reveal answers in a batch.
+
+### Step 7 (part 2): home, papers and concept notes
+
+- **Path states (07 names them, I define them):** the enrolment's chapters in TAX order
+  (depth first, siblings by `(sort, stable_key)`).
+  - `done`: 100% ANL coverage.
+  - `locked`: no access (`pay.allowed_nodes`).
+  - `current`: the first open chapter not done.
+  - `free`: every later open chapter.
+  - `progress_pct` is the chapter's coverage.
+- **"Tomorrow" ranking** (07 §B.4 gives the order):
+  1. `review_mistakes` for the subject with the most open mistakes (the session's subject on
+     the finish screen), `count` = open entries capped at `DEFAULT_COUNT` (10);
+  2. `weak_topic`: the first weakest topic (ANL, 10+ attempts) the learner can open, count 10;
+  3. `next_topic`: the `current` path chapter, count 10;
+  4. else `next_topic` with no node and count 0.
+- **`GET /v1/home`:**
+  - With no `enrolment_id`, the learner's oldest active enrolment is used. Someone else's,
+    or none, is 404 `enrolment_not_found`.
+  - `enrolment` is `{enrolment_id, track_id, track_name, exam_year}` (07 names the field only).
+  - `mistakes_open` counts open entries in the enrolment's subjects.
+  - `countdown` is `{exam_name, days}`: the track's name and the days to the exam date
+    for the enrolment's year (not below 0), `null` without a TAX date.
+  - `rewards` is GAM `summary_small`. `banners` is `[]` until B6.
+  - It is one read transaction.
+- **Papers:**
+  - The listing returns exactly the 07 fields, from published platform papers. A paper with
+    no `paper_tracks` row is open to every track.
+  - Order is year descending then id descending, with a `(year, id)` cursor.
+  - The detail (07: "without questions") adds `kind`, `exam_name` and `track_ids`.
+  - QB gained `list_papers` / `PaperListing` with a counted `question_count`.
+- **Concept notes:** published platform notes only, else 404. Without access to the note's
+  node (ancestors included, as `allowed_nodes` does) it is 403 `forbidden` with
+  `details.upgrade`, the session-start rule. These routes are T-read: 14 §1.7 has no
+  separate content tier.
+- **Language:** titles follow `Accept-Language` (`en…` → English, else Bangla), as in the
+  catalogue; home uses the enrolment's `version_lang`.

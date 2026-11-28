@@ -27,9 +27,9 @@ def startup() -> None:
 
 
 def routers() -> list[Any]:
-    from app.modules.prac.internal.routes import answers, sessions
+    from app.modules.prac.internal.routes import answers, home, sessions
 
-    return [sessions.router, answers.router]
+    return [sessions.router, answers.router, home.router]
 
 
 __all__ = ["CODE", "SCHEMA", "routers", "startup"]

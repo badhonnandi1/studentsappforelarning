@@ -5,11 +5,11 @@ from __future__ import annotations
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.qb.contracts.learner import ConceptNoteDTO, PaperDTO, PaperItemDTO
-from app.modules.qb.internal.models import ConceptNote
+from app.modules.qb.contracts.learner import ConceptNoteDTO, PaperDTO, PaperItemDTO, PaperListing
+from app.modules.qb.internal.models import ConceptNote, Paper, PaperItem, PaperTrack
 from app.modules.qb.internal.repositories import papers as repo
 from app.modules.qb.internal.repositories import versions_read
 
@@ -48,3 +48,30 @@ async def get_primary_nodes(
 ) -> dict[uuid.UUID, uuid.UUID]:
     """Question id → its primary node (questions with no node map are left out)."""
     return await versions_read.primary_nodes(session, question_ids)
+
+
+async def list_papers(
+    session: AsyncSession, *, track_id: uuid.UUID | None = None, board: str | None = None,
+    year: int | None = None, unit: str | None = None,
+    after: tuple[int, uuid.UUID] | None = None, limit: int = 20,
+) -> list[PaperListing]:  # fmt: skip
+    """Published platform papers, newest year first then id; a paper with no tracks is open to
+    every track. ``after`` is the last row's ``(year, id)``."""
+    p = Paper
+    count = (select(func.count()).select_from(PaperItem).where(PaperItem.paper_id == p.id)
+             .scalar_subquery())  # fmt: skip
+    stmt = select(p, count).where(p.status == "published", p.tenant_id.is_(None))
+    if track_id is not None:
+        tracked = select(PaperTrack.paper_id).where(PaperTrack.paper_id == p.id)
+        stmt = stmt.where(
+            or_(~exists(tracked), exists(tracked.where(PaperTrack.track_id == track_id)))
+        )
+    for column, value in ((p.board_code, board), (p.year, year), (p.unit, unit)):
+        if value is not None:
+            stmt = stmt.where(column == value)
+    if after is not None:
+        stmt = stmt.where(or_(p.year < after[0], and_(p.year == after[0], p.id < after[1])))
+    rows = await session.execute(stmt.order_by(p.year.desc(), p.id.desc()).limit(limit))
+    fields = set(PaperListing.model_fields) - {"question_count"}
+    return [PaperListing.model_validate({**{f: getattr(paper, f) for f in fields},
+                                         "question_count": n}) for paper, n in rows]  # fmt: skip

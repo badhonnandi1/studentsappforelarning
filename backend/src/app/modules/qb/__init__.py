@@ -17,8 +17,9 @@ call runs in the caller's session and transaction.
   in step; ``reindex_question`` runs it inline.
 - **Admin list and bulk (CMS):** ``list_questions``, ``question_rows``, ``set_node_map`` and
   ``edit_metadata``.
-- **Learner reads (PRAC):** ``get_paper`` (with items), ``get_concept_note``,
-  ``concept_note_for`` (a topic's concept card) and ``get_primary_nodes``.
+- **Learner reads (PRAC):** ``get_paper`` (with items), ``list_papers`` (published, no
+  items), ``get_concept_note``, ``concept_note_for`` (a topic's concept card) and
+  ``get_primary_nodes``.
 - **Media:** ``prepare_media`` (check an upload, copy it to the content bucket),
   ``attach_media``, ``media_of`` and ``media_url`` (a 10-minute signed GET). Publishing checks
   the ``media:{id}`` references and the Bangla alt text.
@@ -37,7 +38,7 @@ from app.modules.qb.contracts.imports import (
     ImportRowView,
     ParsedRow,
 )
-from app.modules.qb.contracts.learner import ConceptNoteDTO, PaperDTO, PaperItemDTO
+from app.modules.qb.contracts.learner import ConceptNoteDTO, PaperDTO, PaperItemDTO, PaperListing
 from app.modules.qb.contracts.listing import ListFilter, QuestionRow
 from app.modules.qb.contracts.media import MediaView, PreparedMedia
 from app.modules.qb.contracts.question_types import (
@@ -77,6 +78,7 @@ from app.modules.qb.internal.services.learner_read import (
     get_concept_note,
     get_paper,
     get_primary_nodes,
+    list_papers,
 )
 from app.modules.qb.internal.services.listing import list_questions, question_rows
 from app.modules.qb.internal.services.media import (
@@ -124,6 +126,7 @@ __all__ = [
     "MediaView",
     "PaperDTO",
     "PaperItemDTO",
+    "PaperListing",
     "ParsedRow",
     "PreparedMedia",
     "QuestionIn",
@@ -156,6 +159,7 @@ __all__ = [
     "import_report",
     "import_rows",
     "keys_equal",
+    "list_papers",
     "list_questions",
     "mark_import_row",
     "media_of",

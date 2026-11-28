@@ -144,3 +144,23 @@ async def test_complete_returns_the_stored_summary(
     ).status_code == 404
     gone = await api.post(f"/v1/practice/sessions/{sid}:abandon", headers=me)
     assert (gone.status_code, gone.json()["error"]["code"]) == (409, "session_completed")
+
+
+async def test_home_papers_and_notes_over_http(
+    api: httpx.AsyncClient, session: AsyncSession, clock: FrozenClock, bank: Bank, mine: uuid.UUID
+) -> None:
+    me = await _headers(session, clock, STUDENT)
+    got = await api.get("/v1/home", params={"enrolment_id": str(mine)}, headers=me)
+    assert got.status_code == 200, got.text
+    assert [s["state"] for s in got.json()["path"]] == ["current", "locked"]
+    assert got.json()["tomorrow"]["kind"] == "next_topic"
+    other = await _headers(session, clock, OTHER_STUDENT)
+    lost = await api.get("/v1/home", params={"enrolment_id": str(mine)}, headers=other)
+    assert (lost.status_code, lost.json()["error"]["code"]) == (404, "enrolment_not_found")
+    english = {**me, "Accept-Language": "en-GB"}
+    listed = await api.get("/v1/papers", params={"limit": 5}, headers=english)
+    assert (listed.status_code, listed.json()) == (200, {"items": [], "next_cursor": None})
+    bad = await api.get("/v1/papers", params={"cursor": "not-a-cursor"}, headers=me)
+    assert bad.status_code == 422
+    for path in (f"/v1/papers/{uuid7()}", f"/v1/concept-notes/{uuid7()}"):
+        assert (await api.get(path, headers=me)).status_code == 404

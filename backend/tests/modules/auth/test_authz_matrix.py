@@ -84,6 +84,8 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/practice/sessions": U, "GET /v1/practice/sessions/{session_id}": U,
     "POST /v1/practice/sessions/{session_id}:abandon": U,
     "POST /v1/practice/sessions/{session_id}:complete": U,
+    "GET /v1/home": U, "GET /v1/papers": U, "GET /v1/papers/{paper_id}": U,
+    "GET /v1/concept-notes/{note_id}": U,
     "POST /v1/practice/sessions/{session_id}/answers": U, "POST /v1/practice/answers:sync": U,
     "GET /v1/progress/dashboard": U, "GET /v1/progress/weak-areas": U,
     "GET /v1/rewards/summary": U, "PUT /v1/rewards/daily-goal": U, "GET /v1/rewards/history": U,
