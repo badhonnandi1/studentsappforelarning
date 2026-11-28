@@ -90,17 +90,19 @@ __all__ = [
 
 def routers() -> list[Any]:
     from app.modules.nfr.internal.routes.config import router
+    from app.modules.nfr.internal.routes.events import router as events_router
     from app.modules.nfr.internal.routes.uploads import router as uploads_router
 
-    return [router, uploads_router]
+    return [router, uploads_router, events_router]
 
 
 def job_handlers() -> dict[str, JobHandler]:
-    from app.modules.nfr.internal.jobs import partition_maintenance, retention
+    from app.modules.nfr.internal.jobs import partition_maintenance, retention, telemetry_flush
     from app.modules.nfr.internal.services.consumer import consumer_job_handlers
 
     return {
         "platform.partition.maintain": partition_maintenance.handle,
         "platform.retention.purge": retention.handle,
+        telemetry_flush.KIND: telemetry_flush.handle,
         **consumer_job_handlers(),
     }

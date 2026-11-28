@@ -13,7 +13,8 @@ from app.core.request_context import current_request_id
 
 DEFAULT_BODY_LIMIT = 256 * 1024
 BATCH_BODY_LIMIT = 1024 * 1024
-BATCH_PATHS = ("/v1/practice/answers:sync", "/v1/events:batch")
+BATCH_PATHS = ("/v1/practice/answers:sync",)
+PATH_LIMITS = {"/v1/events:batch": 64 * 1024}  # client telemetry (07 §B.6)
 BATCH_PREFIXES = ("/v1/ingest/",)
 
 SECURITY_HEADERS = {
@@ -54,6 +55,8 @@ class SecurityHeadersMiddleware:
 
 
 def body_limit_for(path: str) -> int:
+    if path in PATH_LIMITS:
+        return PATH_LIMITS[path]
     if path in BATCH_PATHS or path.startswith(BATCH_PREFIXES):
         return BATCH_BODY_LIMIT
     return DEFAULT_BODY_LIMIT

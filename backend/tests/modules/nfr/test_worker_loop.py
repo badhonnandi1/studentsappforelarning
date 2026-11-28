@@ -60,9 +60,9 @@ async def test_loop_survives_iteration_errors(clock: FrozenClock) -> None:
 
 async def test_scheduler_enqueues_each_slot_once(session: AsyncSession) -> None:
     now = datetime(2026, 1, 15, 6, 30, tzinfo=UTC)
-    assert await scheduler.tick(session, now) == 2
+    assert await scheduler.tick(session, now) == 3  # partitions, retention, telemetry flush
     assert await scheduler.tick(session, now) == 0
-    assert await scheduler.tick(session, now + timedelta(hours=1)) == 1
+    assert await scheduler.tick(session, now + timedelta(hours=1)) == 2
     rows = (await session.execute(select(Job).order_by(Job.kind, Job.run_at))).scalars().all()
     partitions = next(r for r in rows if r.kind == "platform.partition.maintain")
     assert partitions.queue == "maintenance"

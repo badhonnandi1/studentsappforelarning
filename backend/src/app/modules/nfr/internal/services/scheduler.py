@@ -53,6 +53,7 @@ def every_minutes(
 PERIODIC: list[Periodic] = [
     Periodic("platform.partition.maintain", "maintenance", daily_dhaka(time(2), "partitions")),
     Periodic("platform.retention.purge", "maintenance", hourly("retention")),
+    Periodic("nfr.telemetry.flush", "maintenance", every_minutes(1, "telemetry-flush")),
 ]
 
 

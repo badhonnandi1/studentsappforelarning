@@ -53,8 +53,12 @@ def build_router() -> APIRouter:
     async def echo(body: Body) -> dict[str, int]:
         return {"answer_id": body.answer_id}
 
-    @router.post("/v1/events:batch")
+    @router.post("/v1/practice/answers:sync")
     async def batch(payload: dict[str, str]) -> dict[str, int]:
+        return {"size": len(payload["blob"])}
+
+    @router.post("/v1/events:batch")
+    async def telemetry(payload: dict[str, str]) -> dict[str, int]:
         return {"size": len(payload["blob"])}
 
     return router
@@ -174,9 +178,17 @@ async def test_body_limit_default(client: httpx.AsyncClient) -> None:
 
 async def test_batch_endpoint_accepts_one_megabyte(client: httpx.AsyncClient) -> None:
     body = '{"blob": "' + "x" * (1024 * 1024 - 20) + '"}'
-    response = await client.post("/v1/events:batch", content=body, headers=JSON)
+    response = await client.post("/v1/practice/answers:sync", content=body, headers=JSON)
     assert response.status_code == 200
     too_big = '{"blob": "' + "x" * (1024 * 1024 + 10) + '"}'
+    big = await client.post("/v1/practice/answers:sync", content=too_big, headers=JSON)
+    assert big.status_code == 413
+
+
+async def test_telemetry_body_is_capped_at_64_kb(client: httpx.AsyncClient) -> None:
+    body = '{"blob": "' + "x" * (64 * 1024 - 20) + '"}'
+    assert (await client.post("/v1/events:batch", content=body, headers=JSON)).status_code == 200
+    too_big = '{"blob": "' + "x" * (64 * 1024 + 10) + '"}'
     assert (await client.post("/v1/events:batch", content=too_big, headers=JSON)).status_code == 413
 
 

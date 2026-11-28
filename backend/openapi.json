@@ -1806,6 +1806,120 @@
         "title": "ErrorReportOut",
         "type": "object"
       },
+      "EventBatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "occurred_at": {
+                  "format": "date-time",
+                  "title": "Occurred At",
+                  "type": "string"
+                },
+                "props": {
+                  "patternProperties": {
+                    "^[a-z][a-z0-9_]{0,39}$": {
+                      "anyOf": [
+                        {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "title": "Props",
+                  "type": "object"
+                },
+                "question_version_id": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Question Version Id"
+                },
+                "session_id": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Session Id"
+                },
+                "type": {
+                  "enum": [
+                    "screen_view",
+                    "lesson_open",
+                    "question_view",
+                    "time_on_question",
+                    "client_timing"
+                  ],
+                  "title": "Type",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "occurred_at"
+              ],
+              "title": "TelemetryEvent",
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "EventBatchIn",
+        "type": "object"
+      },
+      "EventBatchOut": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/Rejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected"
+        ],
+        "title": "EventBatchOut",
+        "type": "object"
+      },
       "ExamDateIn": {
         "additionalProperties": false,
         "properties": {
@@ -5847,6 +5961,29 @@
           "refresh_token"
         ],
         "title": "RefreshIn",
+        "type": "object"
+      },
+      "Rejected": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "unknown_type",
+              "invalid",
+              "props_too_large"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "reason"
+        ],
+        "title": "Rejected",
         "type": "object"
       },
       "ReportCreated": {
@@ -13739,6 +13876,47 @@
         "summary": "Countdowns",
         "tags": [
           "planner"
+        ]
+      }
+    },
+    "/v1/events:batch": {
+      "post": {
+        "operationId": "post_events_v1_events_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Events",
+        "tags": [
+          "telemetry"
         ]
       }
     },

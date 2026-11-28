@@ -105,6 +105,7 @@ ROUTES: dict[str, Kind] = {
     "PUT /v1/practice/bookmarks/{question_id}": U, "DELETE /v1/practice/bookmarks/{question_id}": U,
     "PUT /v1/practice/notes/{question_id}": U, "DELETE /v1/practice/notes/{question_id}": U,
     "POST /v1/questions/{question_id}/error-reports": U,
+    "POST /v1/events:batch": U,
     "POST /v1/admin/templates": S, "PATCH /v1/admin/templates/{code}": S,
     "GET /v1/admin/gam/flags": S, "POST /v1/admin/gam/flags/{user_id}:decide": S,
     "POST /v1/admin/gam/rules": S, "POST /v1/admin/gam/boards:rebuild": S,

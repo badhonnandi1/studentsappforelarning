@@ -579,3 +579,41 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   number of their changed answers, deduped on `correction:{id}`.
 - **Throughput:** the per-user ANL rebuild is the expensive part. No capacity figure is
   claimed until the step 13 benchmark (100k answers).
+
+### Step 12: Telemetry
+
+- **Intake (`POST /v1/events:batch`, User, T-write, 202):** the batch must hold 1 to 100
+  events (422 otherwise). Each event is then checked on its own and a bad one is reported
+  as `{index, reason}` while the rest are kept.
+  - `unknown_type`: not one of the five allow-listed types.
+  - `invalid`: the event fails its schema.
+  - `props_too_large`: `props` is over 2 KB as compact JSON.
+- **`props` shape (not in 07):** a flat object of scalars. Keys are snake case (≤ 40
+  characters); values are strings (≤ 200 characters), numbers, booleans or null. Nested
+  objects are `invalid`. This keeps free text and nested personal data out of the event log
+  ("events carry no PII").
+- **Body cap:** 64 KB through the body-limit middleware (`PATH_LIMITS`). B1 had put
+  `/v1/events:batch` under the 1 MB batch limit, which was tightened here; the middleware
+  test now checks both limits.
+- **Enrichment:** user id, device session id (the token's `sid`) and the receipt time. The
+  raw `X-Device-Id` is not copied.
+- **Stream:** `XADD telemetry:stream MAXLEN ~ 2,000,000` (01 §3.17) in one pipeline, with
+  nothing in Postgres. When Redis is unreachable the batch gets 503 `unavailable` so the
+  client may retry it (best-effort, 01 §3.17).
+- **Flush (`nfr.telemetry.flush`, `maintenance`, every minute):** the job reads through
+  the `flush` consumer group, up to 20 reads of 5,000 entries a run. Each read becomes one
+  zstd Parquet object, `telemetry/date=…/hour=…/flush-{first}-{last}.parquet`, in the
+  events bucket (MinIO in dev).
+  - `XACK` happens only after the object is stored.
+  - Entries a dead run left unacknowledged are claimed again after 5 minutes idle, so
+    delivery is at least once. The stream id is kept in each row so readers can drop
+    duplicates.
+  - Unreadable entries are logged and acknowledged.
+  - The stream is trimmed below the oldest pending entry, or below the last delivered one
+    when nothing is pending.
+- **Outbox events** (`answer.recorded`, `session.completed`) already reach the event log
+  through the B1 relay; nothing changed there.
+- **Test ordering note:** `tests/core/test_request_context.py::test_access_log_has_route_template_not_raw_path`
+  fails when run serially after `tests/modules/nfr` plus `tests/core` with `-p no:randomly`.
+  It fails the same way with this step's changes removed, so the order dependency is older
+  than this step. The xdist gate does not hit it.
