@@ -1,3 +1,4 @@
+from app.modules.cms.internal.models.correction import Correction
 from app.modules.cms.internal.models.error_report import ErrorReport
 from app.modules.cms.internal.models.workflow import (
     EditorDraft,
@@ -6,4 +7,11 @@ from app.modules.cms.internal.models.workflow import (
     WorkflowEvent,
 )
 
-__all__ = ["EditorDraft", "ErrorReport", "KeyVerification", "ReviewAssignment", "WorkflowEvent"]
+__all__ = [
+    "Correction",
+    "EditorDraft",
+    "ErrorReport",
+    "KeyVerification",
+    "ReviewAssignment",
+    "WorkflowEvent",
+]

@@ -523,3 +523,59 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - `Idempotency-Key` is optional, as it is for folder creation (14: O).
   - The response is `{report_id, status}`. A report that CMS merges into an open report
     for the same question keeps its own id and returns status `merged`.
+
+### Step 11: CMS-04a practice rescoring
+
+- **Where things live:** CMS owns `cms.corrections` (`b03_12`), the resolve route and the
+  status route. PRAC owns the job that rewrites scores. CMS imports neither PRAC, ANL nor
+  GAM (R-03): the two talk only through events.
+  - CMS emits `correction.created`.
+  - PRAC answers with `rescoring.progress` and `rescoring.completed`, which the
+    `cms.rescoring` consumer writes back to the correction row.
+- **One correction per (old, new):** the unique key on `(old_version_id, new_version_id)`
+  makes resolve and the `cms.corrections` consumer of `question.corrected` share
+  `open_correction`.
+  - Whichever comes first inserts the row and emits `correction.created`; the other only
+    links the report (`error_report_id` where null) and gets the same id.
+  - `question.corrected` with `key_changed: false` opens nothing.
+- **Resolve API (07 §D.6):** the API resolutions map onto the B2 CHECK values:
+  `fixed_typo` and `explanation_fixed` → `content_fixed`, `not_an_error` → `no_change`,
+  `key_corrected` → `key_corrected`.
+  - `new_question_version_id` is required for `key_corrected` and refused for the others
+    (422).
+  - **Successor rule (not in 07):** the version must be published and be the direct
+    successor of the reported one (`supersedes_id`), otherwise 422 `invalid_correction`.
+    The same key is 422 `key_unchanged`.
+  - Only an open or triaged report can be resolved (409 `invalid_state`). The
+    resolve is audited (`cms.error_report.resolve`) and idempotent.
+- **What is rescored:** practice answers (`practice_learn`, `practice_test`) pinned to the
+  old version.
+  - Written answers are marked by people, so they are left alone. Exam answers are B5.
+  - **Known limitation:** answers pinned to an earlier version in a chain of corrections
+    are not followed; each correction rescoring covers its own old version.
+  - The new score uses the new key, the old version's marks and the session's
+    `negative_marking`.
+  - The "old" side of an adjustment is the newest earlier adjustment, else the stored
+    score, so chained corrections of one answer stack correctly.
+- **Batches and resumability:** the job walks the 64 `attempt_answers` partitions in turn,
+  1,000 rows per run (07 §B.4; §A's 5,000 is not used), keyset on `(user_id, id)`.
+  - The cursor travels in the next job's payload, and each run is one transaction.
+  - A run killed mid-batch rolls back whole and is retried from the same cursor.
+  - `score_adjustments` is `ON CONFLICT DO NOTHING` on `(user_id, answer_id,
+    correction_id)`, and only rows written now have effects, so a replay changes nothing.
+    The test kills the second batch and checks that the totals come out exact.
+- **Effects of a changed answer (v2 §5.5):**
+  - The Mistake Notebook entry is recomputed (both directions).
+  - ANL is rebuilt for the (user, enrolment) from its facts (`anl.apply_rescore`), since
+    `recent` depends on answer order. The facts builder (`prac.anl_facts`) is reused by
+    the step 13 rebuild audit.
+  - An answer that became correct gets +3 `key_correction`
+    (`gam.record_correction_reward`), keyed per (answer, correction). It lands on the
+    Dhaka day of the rescoring and outside the daily cap, and it touches no streak.
+    Rapid guesses get nothing, since they earned no correct XP to begin with.
+  - XP is never taken back on a downward correction.
+- **Notices:** after `rescoring.completed`, `prac.rescore_notify` pages through the users
+  whose result changed, 1,000 per run. Each gets one `prac.correction` notice with the
+  number of their changed answers, deduped on `correction:{id}`.
+- **Throughput:** the per-user ANL rebuild is the expensive part. No capacity figure is
+  claimed until the step 13 benchmark (100k answers).

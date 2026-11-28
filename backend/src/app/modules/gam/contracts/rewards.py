@@ -87,6 +87,17 @@ class SessionRewardContext:
 
 
 @dataclass(frozen=True)
+class CorrectionRewardContext:
+    """An answer that a key correction made correct (07 §C.1 step 11, v2 §5.5)."""
+
+    user_id: uuid.UUID
+    track_enrolment_id: uuid.UUID
+    answer_id: uuid.UUID
+    correction_id: uuid.UUID
+    rescored_at: datetime
+
+
+@dataclass(frozen=True)
 class SessionReward:
     xp_awarded: int  # the +10 and a daily goal it reached
     streak: StreakView

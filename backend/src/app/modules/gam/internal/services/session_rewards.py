@@ -1,9 +1,14 @@
 """``record_session_completed`` (07 §B.4, §C.6; v2 §5.2): +10 ``session_completed`` when a
 practice session completes with at least ``session_min_answers`` answers.
+``record_correction_reward``: +3 ``key_correction`` for an answer a key correction made
+correct (v2 §5.5).
 
 - The reward is outside the answer cap (case 15: the cap reached, then the session XP still
   lands). It adds to the day's XP, so it can reach the daily goal.
 - The day is the Dhaka date of completion. Completing never counts the streak day; answers do.
+- The correction reward is outside the answer cap, like the session reward, and lands on the
+  Dhaka day of the rescoring, which is also its leaderboard period. It never touches the
+  streak.
 - On a savepoint failure PRAC enqueues ``gam.session_completed`` with the whole context; the
   key ``xp:session_completed:{session_id}`` and ``credit`` counting only new rows make a rerun
   award nothing twice.
@@ -20,7 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules import nfr
 from app.modules.gam.contracts import reward_keys
-from app.modules.gam.contracts.rewards import RewardIntent, SessionReward, SessionRewardContext
+from app.modules.gam.contracts.rewards import (
+    CorrectionRewardContext,
+    RewardIntent,
+    SessionReward,
+    SessionRewardContext,
+)
 from app.modules.gam.internal.engine.rules import rules_for
 from app.modules.gam.internal.repositories import ledger
 from app.modules.gam.internal.repositories import state as repo
@@ -50,6 +60,23 @@ async def record_session_completed(
                            on=on, at=at, rules=rules)  # fmt: skip
     return SessionReward(sum(r.amount for r in rows), await get_streak(session, ctx.user_id, at),
                          goal_view(day, on))  # fmt: skip
+
+
+async def record_correction_reward(session: AsyncSession, ctx: CorrectionRewardContext) -> int:
+    """The XP newly granted (0 on a repeat): the key makes the +3 once per answer and
+    correction."""
+    at, on = ctx.rescored_at, dhaka_date(ctx.rescored_at)
+    rules = await rules_for(session, at)
+    totals = await repo.totals_for_update(session, ctx.user_id, rules.daily_goal_default)
+    day = await repo.day_for_update(session, ctx.user_id, on, goal_on(totals, on), rules.version)
+    intent = RewardIntent("key_correction", rules.xp.key_correction,
+                          reward_keys.key_correction(ctx.answer_id, ctx.correction_id),
+                          "answer", ctx.answer_id)  # fmt: skip
+    new = await write(session, ctx.user_id, ctx.track_enrolment_id, [intent], on=on,
+                      recorded_at=at, rule_version=rules.version)  # fmt: skip
+    rows, _ = await credit(session, ctx.user_id, ctx.track_enrolment_id, day, totals, new,
+                           on=on, at=at, rules=rules)  # fmt: skip
+    return sum(r.amount for r in rows)
 
 
 async def session_xp(

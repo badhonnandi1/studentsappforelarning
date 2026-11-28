@@ -65,3 +65,13 @@ async def rebuild_user(
         [{**owner, "dhaka_date": d, **vars(day)} for d, day in expected.days.items()],
     )  # fmt: skip
     return found
+
+
+async def apply_rescore(
+    session: AsyncSession, user_id: uuid.UUID, enrolment_id: uuid.UUID,
+    facts: Iterable[AnswerFact],
+) -> None:  # fmt: skip
+    """A key correction changed some outcomes. ``recent`` depends on answer order, so the
+    (user, enrolment) is rebuilt from its facts instead of patched, in the caller's
+    transaction."""
+    await rebuild_user(session, user_id, enrolment_id, facts)

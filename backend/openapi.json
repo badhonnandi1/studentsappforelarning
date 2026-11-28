@@ -989,6 +989,109 @@
         "title": "ContentIn",
         "type": "object"
       },
+      "CorrectionOut": {
+        "properties": {
+          "affected_users": {
+            "title": "Affected Users",
+            "type": "integer"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "error_report_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Report Id"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "new_version_id": {
+            "format": "uuid",
+            "title": "New Version Id",
+            "type": "string"
+          },
+          "old_version_id": {
+            "format": "uuid",
+            "title": "Old Version Id",
+            "type": "string"
+          },
+          "processed": {
+            "title": "Processed",
+            "type": "integer"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_estimate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Estimate"
+          }
+        },
+        "required": [
+          "id",
+          "question_id",
+          "status",
+          "old_version_id",
+          "new_version_id",
+          "error_report_id",
+          "processed",
+          "changed",
+          "total_estimate",
+          "affected_users",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "CorrectionOut",
+        "type": "object"
+      },
       "Countdown": {
         "properties": {
           "days": {
@@ -5897,39 +6000,67 @@
         "title": "ReportOut",
         "type": "object"
       },
-      "ResolveIn": {
-        "additionalProperties": false,
+      "ResolvedOut": {
         "properties": {
-          "decision": {
-            "enum": [
-              "dismiss",
-              "action_taken"
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "note": {
-            "maxLength": 500,
-            "minLength": 5,
-            "title": "Note",
-            "type": "string"
-          },
-          "restriction": {
+          "correction_id": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RestrictionInput"
+                "format": "uuid",
+                "type": "string"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Correction Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merged_into_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Into Id"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
-          "decision",
-          "note"
+          "id",
+          "question_id",
+          "status",
+          "merged_into_id",
+          "resolution",
+          "correction_id"
         ],
-        "title": "ResolveIn",
+        "title": "ResolvedOut",
         "type": "object"
       },
       "RestrictionIn": {
@@ -8623,6 +8754,85 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "app__modules__cms__internal__schemas__corrections__ResolveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "new_question_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Question Version Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resolution": {
+            "enum": [
+              "fixed_typo",
+              "key_corrected",
+              "explanation_fixed",
+              "not_an_error"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
+      "app__modules__com__internal__schemas__moderation__ResolveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "dismiss",
+              "action_taken"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Note",
+            "type": "string"
+          },
+          "restriction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RestrictionInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "decision",
+          "note"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
       "app__modules__gam__internal__schemas__rewards__StreakOut": {
         "properties": {
           "at_risk": {
@@ -9598,6 +9808,49 @@
         ]
       }
     },
+    "/v1/admin/corrections/{correction_id}": {
+      "get": {
+        "operationId": "get_correction_v1_admin_corrections__correction_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "correction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Correction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Correction",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/error-reports": {
       "get": {
         "operationId": "error_report_queue_v1_admin_error_reports_get",
@@ -9729,6 +9982,76 @@
           }
         },
         "summary": "Error Report Queue",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/error-reports/{report_id}:resolve": {
+      "post": {
+        "operationId": "resolve_error_report_v1_admin_error_reports__report_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__cms__internal__schemas__corrections__ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Error Report",
         "tags": [
           "admin"
         ]
@@ -10377,7 +10700,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveIn"
+                "$ref": "#/components/schemas/app__modules__com__internal__schemas__moderation__ResolveIn"
               }
             }
           },

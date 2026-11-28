@@ -4,12 +4,17 @@ Other modules import only from here. Build 3 step 2 adds sessions: start (eight 
 ``NextQuestionPolicy``), read and abandon. Step 3 adds answers (idempotent save, effective
 time, the Mistake Notebook) and registers the QUESTIONS quota recount with PAY. Step 6 wires
 ANL, GAM (in a savepoint) and the ``answer.recorded`` event into the answer transaction and
-registers the reward-context loader for ``gam.repair_from_answer``.
+registers the reward-context loader for ``gam.repair_from_answer``. Step 11 adds key-correction
+rescoring: the ``prac.rescoring`` consumer of ``correction.created`` (registered on import)
+and the ``prac.rescore_correction`` and ``prac.rescore_notify`` jobs. No rescoring function is
+exported (R-03).
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+from app.modules.prac.internal.jobs import rescore_correction as _rescoring
 
 CODE = "PRAC"
 SCHEMA = "practice"
@@ -34,4 +39,8 @@ def routers() -> list[Any]:
     return [sessions.router, answers.router, home.router, personal.router]
 
 
-__all__ = ["CODE", "SCHEMA", "routers", "startup"]
+def job_handlers() -> dict[str, Any]:
+    return {_rescoring.KIND: _rescoring.handle, _rescoring.NOTIFY_KIND: _rescoring.notify}
+
+
+__all__ = ["CODE", "SCHEMA", "job_handlers", "routers", "startup"]

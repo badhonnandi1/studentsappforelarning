@@ -12,6 +12,7 @@ Other modules import only from here and from ``gam.contracts``.
   savepoint-failure path; PRAC registers the loader at startup (GAM may not import PRAC).
 - ``rebuild_totals(session, user_id, contexts, now, compare=False) -> Rebuilt``: the answer and goal
   keys replayed from the facts PRAC supplies, compared with the ledger; totals reset from it.
+- ``record_correction_reward(session, ctx) -> int``: +3 ``key_correction`` (PRAC rescoring).
 - ``record_session_completed(session, ctx) -> SessionReward``: +10 for a session with at least
   5 answers (uncapped), inside PRAC's completion savepoint; ``enqueue_session_reward`` is its
   failure path. ``session_xp`` sums a session's XP by ledger keys; ``answers_xp`` maps
@@ -32,6 +33,7 @@ from typing import Any
 from app.modules.gam.contracts import reward_keys
 from app.modules.gam.contracts.rewards import (
     AnswerRewardContext,
+    CorrectionRewardContext,
     GoalView,
     NearbyAnswer,
     NotebookTransition,
@@ -49,6 +51,7 @@ from app.modules.gam.internal.services.repair import register_answer_loader
 from app.modules.gam.internal.services.replay import answer_outcome
 from app.modules.gam.internal.services.session_rewards import (
     answers_xp,
+    record_correction_reward,
     record_session_completed,
     session_xp,
 )
@@ -59,11 +62,11 @@ from app.modules.gam.internal.services.summary import small as summary_small
 CODE = "GAM"
 SCHEMA = "rewards"
 
-__all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
+__all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "CorrectionRewardContext", "GoalView", "NearbyAnswer",
            "NotebookTransition", "Rebuilt", "RewardOutcome", "SessionReward",
            "SessionRewardContext", "StreakView", "answer_outcome", "answers_xp", "enqueue_repair",
            "enqueue_session_reward", "get_streak", "get_summary", "job_handlers",
-           "periodic_jobs", "rebuild_totals", "record_answer_rewards",
+           "periodic_jobs", "rebuild_totals", "record_answer_rewards", "record_correction_reward",
            "record_session_completed", "register_answer_loader", "reward_keys", "routers",
            "session_xp", "summary_small"]  # fmt: skip
 

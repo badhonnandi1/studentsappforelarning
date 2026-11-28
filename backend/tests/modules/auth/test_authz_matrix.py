@@ -79,6 +79,8 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/admin/imports": S, "GET /v1/admin/imports/{import_id}": S,
     "POST /v1/admin/imports/{import_id}:commit": S, "POST /v1/admin/nodes:import": S,
     "GET /v1/admin/error-reports": S, "POST /v1/admin/error-reports/{report_id}:triage": S,
+    "POST /v1/admin/error-reports/{report_id}:resolve": S,
+    "GET /v1/admin/corrections/{correction_id}": S,
     "POST /v1/admin/questions/{question_id}/media": S,
     "GET /v1/products": P, "GET /v1/me/entitlements": U, "POST /v1/me/trials": U,
     "POST /v1/practice/sessions": U, "GET /v1/practice/sessions/{session_id}": U,
@@ -117,7 +119,7 @@ PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key"
           "note_id": str(uuid.uuid4()), "question_id": str(uuid.uuid4()),
           "import_id": str(uuid.uuid4()), "product_id": str(uuid.uuid4()),
           "policy_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4()),
-          "folder_id": str(uuid.uuid4())}  # fmt: skip
+          "folder_id": str(uuid.uuid4()), "correction_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 
