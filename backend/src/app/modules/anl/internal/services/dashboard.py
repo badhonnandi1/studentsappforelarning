@@ -2,7 +2,7 @@
 
 Read in the learner's enrolment only: another user's enrolment is 404, never 403. The tree is
 the enrolment's syllabus version down to topics with each node's attempts and accuracy. The
-streak joins from GAM in step 5.
+streak is GAM's, as the student sees it.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
 from app.core.security.actor import Actor
-from app.modules import auth, tax
+from app.modules import auth, gam, tax
 from app.modules.anl.internal.services.deltas import Topic
 from app.modules.anl.internal.services.readiness import readiness
 from app.modules.anl.internal.services.rebuild import live
@@ -68,6 +68,7 @@ async def dashboard(
         enrolment = await _enrolment(session, actor, enrolment_id)
         nodes = await _nodes(session, enrolment)
         state = await live(session, actor.user_id, enrolment.id)
+        streak = await gam.get_streak(session, actor.user_id, now)
     roots = [state.topics[n.id] for n in nodes if n.parent_id is None and n.id in state.topics]
     today = dhaka_today(now)
 
@@ -84,7 +85,8 @@ async def dashboard(
         "totals": {"attempts": sum(t.attempts for t in roots),
                    "correct": sum(t.correct for t in roots),
                    "study_time_ms_7d": study(7), "study_time_ms_30d": study(30)},
-        "streak": {"length": 0, "longest": 0, "freezes": 0},
+        "streak": {"length": streak.length, "longest": streak.longest,
+                   "freezes": streak.freezes_held},
     }  # fmt: skip
 
 

@@ -1,6 +1,6 @@
 # Build 3 decisions (part 1)
 
-Companion to [`BUILD_03_REPORT.md`](BUILD_03_REPORT.md).
+Companion to [`BUILD_03_REPORT.md`](BUILD_03_REPORT.md). Continued in [`BUILD_03_DECISIONS_2.md`](BUILD_03_DECISIONS_2.md) from step 5.
 
 ## Before step 1
 

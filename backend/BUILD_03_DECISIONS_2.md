@@ -1,0 +1,63 @@
+# Build 3 decisions (part 2)
+
+Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Companion to
+[`BUILD_03_REPORT.md`](BUILD_03_REPORT.md).
+
+## Step 5: GAM engine
+
+- **Migration names:** 07 §B's `b03_08_rewards_ledger`, `b03_09_rewards_state`,
+  `b03_10_rewards_social` (03's older table numbers these differently). Social tables only;
+  their services come with the leaderboards in step 8.
+- **Ledger is append-only:** `app_rw` loses UPDATE as well as DELETE and TRUNCATE on
+  `reward_transactions`; a correction is a new row with `reverses_id`.
+- **`streak_state.started_on` (not in 01):** the first counted day of the current run, which
+  the freeze-grant key `freeze:grant:{streak_started_on}:{milestone}` needs; frozen days keep
+  it, so it cannot be derived from the length. CHECK: it is null exactly when the length is 0.
+- **No coins column yet:** `user_totals` coins arrive with the store (B9).
+- **Rules:** v1 is seeded with `effective_from` 2000-01-01; `rules_for(effective_at)` picks the
+  latest version in force; versions are cached per process for 60 s. A day keeps the cap of
+  the version recorded on its `daily_activity` row.
+- **The 24 h repeat rule:** "XP-earning attempt" means an answer whose
+  `answer_attempted` key is in the ledger. PRAC passes the other answers to the same question
+  within the window as `AnswerRewardContext.nearby` (a field not in 07's list; GAM never reads
+  `practice`), and GAM checks their keys. The window is either side of this answer, so a
+  late-synced earlier answer cannot earn twice. A repeat earns neither +2 nor +3 and is flagged
+  `repeat_suppressed`; a mistake cleared on that answer still earns its once-per-question +5.
+- **Which answers earn:** practice contexts only (`practice_learn`, `practice_test`,
+  `written_self`); exam answers get exam XP in B5. Flags come back as names
+  (`rapid_guess`, `repeat_suppressed`); PRAC maps them to its bits in step 6.
+- **Counters follow the ledger:** XP totals, the day's `xp_from_answers` and `xp_total` move
+  by the rows actually inserted, so a rerun with existing keys changes nothing. The day's
+  `answers_count` relies on one call per new answer (the answer's unique key, and the repair
+  job only after a rolled-back savepoint).
+- **Lock order:** `user_totals` → `daily_activity` → `streak_state`.
+- **Daily goal:** goal XP adds to the day's `xp_total`. A day's goal is fixed when its row is
+  created (the pending goal applies to days on or after `pending_goal_from`; it is promoted on
+  the next activity). Choosing the current goal cancels a pending change.
+- **Streak details:**
+  - A day with no run to protect (length 0) is idle: no freeze is spent and no row is written,
+    and a long idle gap is settled in one step.
+  - A freeze is granted only while fewer than 2 are held, because a ledger row cannot have
+    amount 0.
+  - Freeze rows carry no enrolment.
+  - A new `streak_state` starts settled through the day before its first answer.
+- **Streak as shown:** the days before today are settled in memory (without writing), and
+  today adds one when counted. `at_risk` means the run is above 0 and today is not counted.
+  ANL's dashboard uses `gam.get_streak` (new edge ANL → GAM).
+- **06:00 job:**
+  - It selects users not settled through yesterday who have a run or a counted unsettled day
+    (partial index `ix_streak_state_to_settle`). It re-checks under the row lock.
+  - It processes 1,000 users per job and chains the next batch with
+    `dedupe_key = settle:{last_user_id}:{date}` (07's `{range}`).
+- **Events:** `reward.granted` for every new ledger row (boards filter `kind = 'xp'`);
+  `streak.settled` for each counted, frozen or missed day settled.
+- **Routes now:** `GET /v1/rewards/summary`, `PUT /v1/rewards/daily-goal` (422
+  `invalid_goal` outside the rule's options) and `GET /v1/rewards/history` (keyset by
+  `recorded_at`, id; `kind` filter). Leaderboards and friends come in step 8.
+- **Module edges:** GAM → NFR (outbox, jobs, schedule).
+- **Tests:** GAM tests use today's Dhaka date, because outbox partitions start today. R5
+  (`tests/concurrency/test_late_answer_vs_settlement.py`) holds both sides after their read.
+  It fails with the streak row lock removed (a counted day with a reset run).
+- **In step 6 with the wiring:** the v2 §5.5 worked example, the 20 clock cases, the
+  savepoint-failure repair and the reward-key paths contract test. All need the answer
+  transaction.

@@ -12,7 +12,7 @@ The AI tutor (B4) and exams (B5) are out of scope.
 | 2 | PRAC sessions (`b03_03`): policy, composers, start/resume/abandon, payload, routes | done |
 | 3 | PRAC attempts (`b03_04`–`b03_05`): scoring, effective time, notebook, answer save without GAM | done |
 | 4 | ANL (`b03_07`): `record_answer`, dashboard, readiness, weak areas, rebuild | done |
-| 5 | GAM engine (`b03_08`–`b03_10`): rules, calculator, ledger, cap, levels, streaks | — |
+| 5 | GAM engine (`b03_08`–`b03_10`): rules, calculator, ledger, cap, levels, streaks | done |
 | 6 | Wire the answer transaction, repair job, batch sync | — |
 | 7 | Session completion and `/v1/home` | — |
 | 8 | Leaderboards, friends, anti-abuse flags | — |

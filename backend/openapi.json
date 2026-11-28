@@ -760,13 +760,60 @@
         "title": "CustomFilters",
         "type": "object"
       },
+      "DailyGoalIn": {
+        "additionalProperties": false,
+        "properties": {
+          "goal_xp": {
+            "title": "Goal Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goal_xp"
+        ],
+        "title": "DailyGoalIn",
+        "type": "object"
+      },
+      "DailyGoalOut": {
+        "properties": {
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "goal_xp_pending": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Xp Pending"
+          }
+        },
+        "required": [
+          "goal_xp_pending",
+          "effective_from"
+        ],
+        "title": "DailyGoalOut",
+        "type": "object"
+      },
       "DashboardOut": {
         "properties": {
           "readiness": {
             "$ref": "#/components/schemas/ReadinessOut"
           },
           "streak": {
-            "$ref": "#/components/schemas/StreakOut"
+            "$ref": "#/components/schemas/app__modules__anl__internal__schemas__progress__StreakOut"
           },
           "totals": {
             "$ref": "#/components/schemas/TotalsOut"
@@ -1374,6 +1421,74 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryItemOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "effective_dhaka_date": {
+            "format": "date",
+            "title": "Effective Dhaka Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "reason_code",
+          "effective_dhaka_date",
+          "recorded_at"
+        ],
+        "title": "HistoryItemOut",
+        "type": "object"
+      },
+      "HistoryOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "HistoryOut",
         "type": "object"
       },
       "IdentitiesOut": {
@@ -3091,6 +3206,25 @@
           }
         },
         "title": "PaperPatch",
+        "type": "object"
+      },
+      "PendingGoalOut": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xp",
+          "from"
+        ],
+        "title": "PendingGoalOut",
         "type": "object"
       },
       "PhoneConfirmIn": {
@@ -5403,29 +5537,6 @@
         "title": "StepUpSendIn",
         "type": "object"
       },
-      "StreakOut": {
-        "properties": {
-          "freezes": {
-            "title": "Freezes",
-            "type": "integer"
-          },
-          "length": {
-            "title": "Length",
-            "type": "integer"
-          },
-          "longest": {
-            "title": "Longest",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "length",
-          "longest",
-          "freezes"
-        ],
-        "title": "StreakOut",
-        "type": "object"
-      },
       "SubmitIn": {
         "additionalProperties": false,
         "properties": {
@@ -5594,6 +5705,52 @@
         "title": "SubpartOut",
         "type": "object"
       },
+      "SummaryOut": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "pending_goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingGoalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "streak": {
+            "$ref": "#/components/schemas/app__modules__gam__internal__schemas__rewards__StreakOut"
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayOut"
+          },
+          "xp_for_next_level": {
+            "title": "Xp For Next Level",
+            "type": "integer"
+          },
+          "xp_into_level": {
+            "title": "Xp Into Level",
+            "type": "integer"
+          },
+          "xp_total": {
+            "title": "Xp Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xp_total",
+          "level",
+          "xp_into_level",
+          "xp_for_next_level",
+          "today",
+          "streak"
+        ],
+        "title": "SummaryOut",
+        "type": "object"
+      },
       "TermIn": {
         "additionalProperties": false,
         "properties": {
@@ -5686,6 +5843,45 @@
           "created_at"
         ],
         "title": "TermOut",
+        "type": "object"
+      },
+      "TodayOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "capped": {
+            "title": "Capped",
+            "type": "boolean"
+          },
+          "dhaka_date": {
+            "format": "date",
+            "title": "Dhaka Date",
+            "type": "string"
+          },
+          "goal_reached": {
+            "title": "Goal Reached",
+            "type": "boolean"
+          },
+          "goal_xp": {
+            "title": "Goal Xp",
+            "type": "integer"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dhaka_date",
+          "xp",
+          "goal_xp",
+          "goal_reached",
+          "answers",
+          "capped"
+        ],
+        "title": "TodayOut",
         "type": "object"
       },
       "TokenPair": {
@@ -6493,6 +6689,29 @@
         "title": "WeakAreasOut",
         "type": "object"
       },
+      "app__modules__anl__internal__schemas__progress__StreakOut": {
+        "properties": {
+          "freezes": {
+            "title": "Freezes",
+            "type": "integer"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "length",
+          "longest",
+          "freezes"
+        ],
+        "title": "StreakOut",
+        "type": "object"
+      },
       "app__modules__auth__internal__schemas__me__SessionOut": {
         "properties": {
           "app_version": {
@@ -6551,6 +6770,39 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "app__modules__gam__internal__schemas__rewards__StreakOut": {
+        "properties": {
+          "at_risk": {
+            "title": "At Risk",
+            "type": "boolean"
+          },
+          "freezes_held": {
+            "title": "Freezes Held",
+            "type": "integer"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          },
+          "today_counted": {
+            "title": "Today Counted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "length",
+          "longest",
+          "freezes_held",
+          "today_counted",
+          "at_risk"
+        ],
+        "title": "StreakOut",
         "type": "object"
       },
       "app__modules__prac__internal__schemas__sessions__SessionOut": {
@@ -12096,6 +12348,152 @@
         "summary": "Create Report",
         "tags": [
           "community"
+        ]
+      }
+    },
+    "/v1/rewards/daily-goal": {
+      "put": {
+        "operationId": "put_daily_goal_v1_rewards_daily_goal_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyGoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyGoalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Daily Goal",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/v1/rewards/history": {
+      "get": {
+        "operationId": "get_history_v1_rewards_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "xp",
+                    "freeze",
+                    "badge",
+                    "coins"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get History",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/v1/rewards/summary": {
+      "get": {
+        "operationId": "get_summary_v1_rewards_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Summary",
+        "tags": [
+          "rewards"
         ]
       }
     },
