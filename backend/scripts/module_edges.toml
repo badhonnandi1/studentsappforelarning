@@ -5,7 +5,7 @@
 ops = ["nfr"]
 plan = ["nfr", "ops"]
 com = ["ops", "nfr"]
-tax = ["ops"]
+tax = ["ops", "nfr"]
 auth = ["ops", "com", "plan", "tax", "nfr"]
 qb = ["tax"]
 cms = ["qb"]

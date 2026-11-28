@@ -1,9 +1,11 @@
 # Study platform backend
 
 A FastAPI modular monolith: Python 3.13, PostgreSQL 17, Redis 7, and S3-compatible storage
-(MinIO locally). Build 1 (platform and identity) is implemented. What it covers, with every
-decision and deviation, is in [`BUILD_01_REPORT.md`](BUILD_01_REPORT.md). The specification is
-[`../docs/implementation/05_build_01.md`](../docs/implementation/05_build_01.md).
+(MinIO locally). Build 1 (platform and identity) is implemented: see
+[`BUILD_01_REPORT.md`](BUILD_01_REPORT.md) and the spec
+[`05_build_01.md`](../docs/implementation/05_build_01.md). Build 2 (curriculum, question bank,
+content workflow) is in progress: see [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md) and
+[`06_build_02.md`](../docs/implementation/06_build_02.md).
 
 ## Run locally
 
@@ -14,6 +16,7 @@ cp .env.example .env
 uv run python scripts/dev_keys.py         # paste the printed values into .env
 uv run alembic upgrade head               # as app_migrator
 uv run python -m scripts.seed_reference   # districts (+ upazilas, institutions, terms when filled)
+uv run python -m scripts.seed_curriculum  # tracks, levels and trees from seed/curriculum/*.yaml
 uv run python -m scripts.seed_dev         # local only: admin, test students, an admin token
 uv run uvicorn app.entrypoints.api.main:app --reload
 uv run python -m app.entrypoints.workers.main --queues sms,maintenance,default
@@ -68,7 +71,7 @@ src/app/modules/<m>/   one package per module (registry.py lists all 16)
   contracts/           DTOs, events and protocols shared with other modules
   internal/            models, repositories, services, routes, schemas (private)
 src/app/entrypoints/   api, workers, ai_gateway, exam_ingest, exam_consumers
-migrations/            Alembic; one revision per build step (b01_NN)
+migrations/            Alembic; one revision per build step (b01_NN, b02_NN)
 scripts/               gate, seeds, dev keys, OpenAPI export
 seed/                  reference CSVs (see seed/README.md)
 tests/                 mirrors src/; support/ holds fakes, factories and token helpers

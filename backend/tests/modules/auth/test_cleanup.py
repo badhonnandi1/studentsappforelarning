@@ -16,7 +16,7 @@ from app.modules.nfr.contracts.jobs import JobContext
 from tests.support.users import make_user
 
 pytestmark = [pytest.mark.db, pytest.mark.integration]
-NOW = datetime(2026, 11, 28, 3, 0, tzinfo=UTC)
+NOW = datetime.now(UTC).replace(hour=3, minute=0, second=0, microsecond=0)  # partitions start today
 
 
 def device_session(user_id: uuid.UUID, idle_days: int, device: str) -> DeviceSession:

@@ -22,6 +22,7 @@ dependencies = [
     "opentelemetry-sdk>=1.38",
     "opentelemetry-instrumentation-fastapi>=0.59b0",
     "python-multipart>=0.0.20",
+    "pyyaml>=6.0.2",
 ]
 
 [dependency-groups]
@@ -36,6 +37,7 @@ dev = [
     "grimp>=3.12",
     "pre-commit>=4.3",
     "pip-audit>=2.9",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [build-system]

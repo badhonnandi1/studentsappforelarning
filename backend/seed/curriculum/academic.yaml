@@ -1,0 +1,82 @@
+# Skeletons (top two levels) of the other academic tracks (TAX-02). Draft until the curriculum
+# team imports full trees and activates them.
+tracks:
+  - code: hsc
+    kind: academic
+    name_bn: এইচএসসি
+    name_en: HSC
+    sort: 60
+    levels:
+      - {depth: 1, level_code: group, name_bn: বিভাগ, name_en: Group}
+      - {depth: 2, level_code: subject, name_bn: বিষয়, name_en: Subject}
+      - {depth: 3, level_code: chapter, name_bn: অধ্যায়, name_en: Chapter}
+      - {depth: 4, level_code: topic, name_bn: টপিক, name_en: Topic}
+    versions:
+      - year: 2028
+        status: draft
+        nodes:
+          - k: science
+            bn: বিজ্ঞান
+            en: Science
+            c:
+              - {k: physics-1, bn: পদার্থবিজ্ঞান প্রথম পত্র, en: Physics 1st Paper}
+              - {k: physics-2, bn: পদার্থবিজ্ঞান দ্বিতীয় পত্র, en: Physics 2nd Paper}
+              - {k: chemistry-1, bn: রসায়ন প্রথম পত্র, en: Chemistry 1st Paper}
+              - {k: chemistry-2, bn: রসায়ন দ্বিতীয় পত্র, en: Chemistry 2nd Paper}
+              - {k: biology-1, bn: জীববিজ্ঞান প্রথম পত্র, en: Biology 1st Paper}
+              - {k: biology-2, bn: জীববিজ্ঞান দ্বিতীয় পত্র, en: Biology 2nd Paper}
+              - {k: higher-math-1, bn: উচ্চতর গণিত প্রথম পত্র, en: Higher Mathematics 1st Paper}
+              - {k: higher-math-2, bn: উচ্চতর গণিত দ্বিতীয় পত্র, en: Higher Mathematics 2nd Paper}
+          - k: humanities
+            bn: মানবিক
+            en: Humanities
+            c:
+              - {k: history, bn: ইতিহাস, en: History}
+              - {k: civics, bn: পৌরনীতি ও সুশাসন, en: Civics and Good Governance}
+              - {k: economics, bn: অর্থনীতি, en: Economics}
+          - k: business
+            bn: ব্যবসায় শিক্ষা
+            en: Business Studies
+            c:
+              - {k: accounting, bn: হিসাববিজ্ঞান, en: Accounting}
+              - {k: finance, bn: ফিন্যান্স ব্যাংকিং ও বিমা, en: Finance Banking and Insurance}
+              - {k: management, bn: ব্যবসায় সংগঠন ও ব্যবস্থাপনা, en: Business Organisation and Management}
+          - k: common
+            bn: সকল বিভাগ
+            en: All Groups
+            c:
+              - {k: bangla, bn: বাংলা, en: Bangla}
+              - {k: english, bn: ইংরেজি, en: English}
+              - {k: ict, bn: তথ্য ও যোগাযোগ প্রযুক্তি, en: ICT}
+  - &junior
+    code: class-6
+    kind: academic
+    name_bn: ষষ্ঠ শ্রেণি
+    name_en: Class 6
+    sort: 10
+    levels:
+      - {depth: 1, level_code: subject, name_bn: বিষয়, name_en: Subject}
+      - {depth: 2, level_code: chapter, name_bn: অধ্যায়, name_en: Chapter}
+      - {depth: 3, level_code: topic, name_bn: টপিক, name_en: Topic}
+    versions:
+      - year: 2027
+        status: draft
+        nodes: &junior_subjects
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}
+          - {k: math, bn: গণিত, en: Mathematics}
+          - {k: science, bn: বিজ্ঞান, en: Science}
+          - {k: bgs, bn: বাংলাদেশ ও বিশ্বপরিচয়, en: Bangladesh and Global Studies}
+          - {k: ict, bn: তথ্য ও যোগাযোগ প্রযুক্তি, en: ICT}
+  - <<: *junior
+    code: class-7
+    name_bn: সপ্তম শ্রেণি
+    name_en: Class 7
+    sort: 20
+    versions: [{year: 2027, status: draft, nodes: *junior_subjects}]
+  - <<: *junior
+    code: class-8
+    name_bn: অষ্টম শ্রেণি
+    name_en: Class 8
+    sort: 30
+    versions: [{year: 2027, status: draft, nodes: *junior_subjects}]

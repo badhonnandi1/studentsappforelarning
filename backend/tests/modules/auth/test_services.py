@@ -21,7 +21,7 @@ from tests.modules.auth.conftest import PHONE
 from tests.support.users import make_user
 
 pytestmark = pytest.mark.db
-NOW = datetime(2026, 11, 27, 6, 0, tzinfo=UTC)
+NOW = datetime.now(UTC).replace(hour=6, minute=0, second=0, microsecond=0)  # partitions start today
 WEB = DeviceInfo(device_id="device-staff", platform="web")
 
 

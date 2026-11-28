@@ -1,0 +1,67 @@
+# SSC pilot track (06 §A: SSC 2028 Physics plus one humanities subject).
+# Physics chapters follow the NCTB secondary Physics textbook (14 chapters). Topic level and the
+# humanities chapters are content work: the curriculum team imports them (POST /v1/admin/nodes:import).
+# Names and order must be confirmed by the curriculum experts before launch (BUILD_02_REPORT.md).
+tracks:
+  - code: ssc
+    kind: academic
+    name_bn: এসএসসি
+    name_en: SSC
+    sort: 50
+    levels:
+      - {depth: 1, level_code: group, name_bn: বিভাগ, name_en: Group}
+      - {depth: 2, level_code: subject, name_bn: বিষয়, name_en: Subject}
+      - {depth: 3, level_code: chapter, name_bn: অধ্যায়, name_en: Chapter}
+      - {depth: 4, level_code: topic, name_bn: টপিক, name_en: Topic}
+    versions:
+      - year: 2028
+        status: active
+        nodes:
+          - k: science
+            bn: বিজ্ঞান
+            en: Science
+            c:
+              - k: physics
+                bn: পদার্থবিজ্ঞান
+                en: Physics
+                c:
+                  - {k: ch01, bn: ভৌত রাশি এবং পরিমাপ, en: Physical Quantities and Measurement}
+                  - {k: ch02, bn: গতি, en: Motion}
+                  - {k: ch03, bn: বল, en: Force}
+                  - {k: ch04, bn: কাজ ক্ষমতা ও শক্তি, en: Work Power and Energy}
+                  - {k: ch05, bn: পদার্থের অবস্থা ও চাপ, en: State of Matter and Pressure}
+                  - {k: ch06, bn: বস্তুর উপর তাপের প্রভাব, en: Effect of Heat on Matter}
+                  - {k: ch07, bn: তরঙ্গ ও শব্দ, en: Waves and Sound}
+                  - {k: ch08, bn: আলোর প্রতিফলন, en: Reflection of Light}
+                  - {k: ch09, bn: আলোর প্রতিসরণ, en: Refraction of Light}
+                  - {k: ch10, bn: স্থির বিদ্যুৎ, en: Static Electricity}
+                  - {k: ch11, bn: চল বিদ্যুৎ, en: Current Electricity}
+                  - {k: ch12, bn: বিদ্যুতের চৌম্বক ক্রিয়া, en: Magnetic Effects of Current}
+                  - {k: ch13, bn: আধুনিক পদার্থবিজ্ঞান ও ইলেকট্রনিক্স, en: Modern Physics and Electronics}
+                  - {k: ch14, bn: জীবন বাঁচাতে পদার্থবিজ্ঞান, en: Physics to Save Lives}
+              - {k: chemistry, bn: রসায়ন, en: Chemistry}
+              - {k: biology, bn: জীববিজ্ঞান, en: Biology}
+              - {k: higher-math, bn: উচ্চতর গণিত, en: Higher Mathematics}
+          - k: humanities
+            bn: মানবিক
+            en: Humanities
+            c:
+              - {k: history, bn: বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা, en: History of Bangladesh and World Civilisation}
+              - {k: geography, bn: ভূগোল ও পরিবেশ, en: Geography and Environment}
+              - {k: civics, bn: পৌরনীতি ও নাগরিকতা, en: Civics and Citizenship}
+              - {k: economics, bn: অর্থনীতি, en: Economics}
+          - k: business
+            bn: ব্যবসায় শিক্ষা
+            en: Business Studies
+            c:
+              - {k: accounting, bn: হিসাববিজ্ঞান, en: Accounting}
+              - {k: finance, bn: ফিন্যান্স ও ব্যাংকিং, en: Finance and Banking}
+              - {k: entrepreneurship, bn: ব্যবসায় উদ্যোগ, en: Business Entrepreneurship}
+          - k: common
+            bn: সকল বিভাগ
+            en: All Groups
+            c:
+              - {k: bangla, bn: বাংলা, en: Bangla}
+              - {k: english, bn: ইংরেজি, en: English}
+              - {k: math, bn: গণিত, en: Mathematics}
+              - {k: ict, bn: তথ্য ও যোগাযোগ প্রযুক্তি, en: ICT}

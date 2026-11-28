@@ -1,0 +1,77 @@
+# Skeletons (top two levels) of the admission tracks (TAX-02a). Draft until the curriculum team
+# imports full trees. Subject lists follow the usual test papers and need expert confirmation.
+tracks:
+  - code: admission-medical
+    kind: admission
+    name_bn: মেডিকেল ভর্তি
+    name_en: Medical Admission
+    sort: 110
+    levels: &admission_levels
+      - {depth: 1, level_code: subject, name_bn: বিষয়, name_en: Subject}
+      - {depth: 2, level_code: chapter, name_bn: অধ্যায়, name_en: Chapter}
+      - {depth: 3, level_code: topic, name_bn: টপিক, name_en: Topic}
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: physics, bn: পদার্থবিজ্ঞান, en: Physics}
+          - {k: chemistry, bn: রসায়ন, en: Chemistry}
+          - {k: biology, bn: জীববিজ্ঞান, en: Biology}
+          - {k: english, bn: ইংরেজি, en: English}
+          - {k: general-knowledge, bn: সাধারণ জ্ঞান, en: General Knowledge}
+  - code: admission-engineering
+    kind: admission
+    name_bn: ইঞ্জিনিয়ারিং ভর্তি
+    name_en: Engineering Admission
+    sort: 120
+    levels: *admission_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: physics, bn: পদার্থবিজ্ঞান, en: Physics}
+          - {k: chemistry, bn: রসায়ন, en: Chemistry}
+          - {k: math, bn: গণিত, en: Mathematics}
+  - code: admission-university-science
+    kind: admission
+    name_bn: বিশ্ববিদ্যালয় ভর্তি (বিজ্ঞান)
+    name_en: University Admission (Science)
+    sort: 130
+    levels: *admission_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: physics, bn: পদার্থবিজ্ঞান, en: Physics}
+          - {k: chemistry, bn: রসায়ন, en: Chemistry}
+          - {k: math, bn: গণিত, en: Mathematics}
+          - {k: biology, bn: জীববিজ্ঞান, en: Biology}
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}
+  - code: admission-university-humanities
+    kind: admission
+    name_bn: বিশ্ববিদ্যালয় ভর্তি (মানবিক)
+    name_en: University Admission (Humanities)
+    sort: 140
+    levels: *admission_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}
+          - {k: general-knowledge, bn: সাধারণ জ্ঞান, en: General Knowledge}
+  - code: admission-university-business
+    kind: admission
+    name_bn: বিশ্ববিদ্যালয় ভর্তি (ব্যবসায় শিক্ষা)
+    name_en: University Admission (Business Studies)
+    sort: 150
+    levels: *admission_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: accounting, bn: হিসাববিজ্ঞান, en: Accounting}
+          - {k: management, bn: ব্যবস্থাপনা, en: Management}
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}

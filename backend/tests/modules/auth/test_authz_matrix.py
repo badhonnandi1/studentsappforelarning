@@ -1,4 +1,4 @@
-"""Every B1 route against {anonymous, student, other student, staff without permission, staff with
+"""Every route (B1 and B2) against {anonymous, student, other student, staff without permission, staff with
 permission} (05 §E). The table must name every route, so a new route fails here until it is
 classified. "Allowed" means the auth gate let the call through: any status but 401 and 403
 (a 422 for an empty body proves the gate passed, since auth dependencies run first)."""
@@ -54,11 +54,20 @@ ROUTES: dict[str, Kind] = {
     "DELETE /v1/admin/moderation/restrictions/{restriction_id}": S,
     "GET /v1/admin/moderation/terms": S, "POST /v1/admin/moderation/terms": S,
     "DELETE /v1/admin/moderation/terms/{term_id}": S,
+    "GET /v1/tracks": P, "GET /v1/tracks/{track_id}/syllabus-versions": P,
+    "GET /v1/tracks/{track_id}/exam-dates": P, "GET /v1/syllabus-versions/{version_id}/tree": P,
+    "GET /v1/nodes/{node_id}": P,
+    "GET /v1/admin/tracks": S, "POST /v1/admin/tracks": S, "PATCH /v1/admin/tracks/{track_id}": S,
+    "PUT /v1/admin/tracks/{track_id}/exam-dates/{year}": S,
+    "POST /v1/admin/syllabus-versions": S, "PATCH /v1/admin/syllabus-versions/{version_id}": S,
+    "GET /v1/admin/syllabus-versions/{version_id}/tree": S,
+    "POST /v1/admin/nodes": S, "PATCH /v1/admin/nodes/{node_id}": S,
 }  # fmt: skip
 PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key": "kill.tutor",
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),
           "report_id": str(uuid.uuid4()), "restriction_id": str(uuid.uuid4()),
-          "term_id": str(uuid.uuid4())}  # fmt: skip
+          "term_id": str(uuid.uuid4()), "track_id": str(uuid.uuid4()),
+          "version_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4()), "year": "2027"}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

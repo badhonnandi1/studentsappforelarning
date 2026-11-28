@@ -33,9 +33,9 @@ from tests.support.users import make_user
 
 STUDENT = uuid.UUID("00000000-0000-7000-8000-00000000a001")
 OTHER_STUDENT = uuid.UUID("00000000-0000-7000-8000-00000000a002")
-STAFF = uuid.UUID("00000000-0000-7000-8000-00000000a003")  # holds every B1 staff permission
+STAFF = uuid.UUID("00000000-0000-7000-8000-00000000a003")  # holds STAFF_PERMISSIONS
 STAFF_NO_GRANT = uuid.UUID("00000000-0000-7000-8000-00000000a004")
-STAFF_PERMISSIONS = ("audit.read", "ops.config", "role.grant", "moderation")
+STAFF_PERMISSIONS = ("audit.read", "ops.config", "role.grant", "moderation", "curriculum")
 
 
 async def grants(user_id: uuid.UUID) -> list[Grant]:

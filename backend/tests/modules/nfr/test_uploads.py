@@ -18,7 +18,7 @@ from app.modules import nfr
 from tests.support.tokens import access_token, bearer
 
 pytestmark = [pytest.mark.api, pytest.mark.integration]
-NOW = datetime(2026, 11, 27, 6, 0, tzinfo=UTC)
+NOW = datetime.now(UTC).replace(hour=6, minute=0, second=0, microsecond=0)  # partitions start today
 URL = "/v1/uploads/profile_photo/presign"
 
 
@@ -44,7 +44,7 @@ async def test_presign_profile_photo(client: httpx.AsyncClient) -> None:
     assert body["key"].endswith(".png")
     assert body["max_bytes"] == 2 * 1024 * 1024
     assert body["fields"]["Content-Type"] == "image/png"
-    assert body["expires_at"].startswith("2026-11-27T06:10:00")
+    assert body["expires_at"].startswith(f"{NOW.date().isoformat()}T06:10:00")
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,61 @@
-"""TAX (curriculum): tracks, syllabi and taxonomy. Public API of the module."""
+"""TAX (curriculum): tracks, syllabus versions and the taxonomy tree. Public API of the module.
+
+Other modules read the curriculum only through these functions and ``contracts.dto``; every
+call runs in the caller's session and transaction.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.modules.tax.contracts.dto import (
+    ExamDateDTO,
+    LevelDTO,
+    NodeDTO,
+    SyllabusVersionDTO,
+    TrackDTO,
+    TreeDTO,
+)
+from app.modules.tax.internal.services.lookup import (
+    get_ancestors,
+    get_exam_date,
+    get_levels,
+    get_node,
+    get_nodes,
+    get_syllabus_version,
+    get_track,
+    get_tree,
+    get_version_for_year,
+    is_descendant,
+)
 
 CODE = "TAX"
 SCHEMA = "curriculum"
+
+__all__ = [
+    "CODE",
+    "SCHEMA",
+    "ExamDateDTO",
+    "LevelDTO",
+    "NodeDTO",
+    "SyllabusVersionDTO",
+    "TrackDTO",
+    "TreeDTO",
+    "get_ancestors",
+    "get_exam_date",
+    "get_levels",
+    "get_node",
+    "get_nodes",
+    "get_syllabus_version",
+    "get_track",
+    "get_tree",
+    "get_version_for_year",
+    "is_descendant",
+    "routers",
+]
+
+
+def routers() -> list[Any]:
+    from app.modules.tax.internal.routes import admin, public
+
+    return [public.router, admin.router]

@@ -30,7 +30,7 @@ from tests.support.users import grant_role, make_user
 
 pytestmark = [pytest.mark.api, pytest.mark.db]
 URL = "/v1/admin/role-grants"
-NOW = datetime(2026, 11, 27, 6, 0, tzinfo=UTC)
+NOW = datetime.now(UTC).replace(hour=6, minute=0, second=0, microsecond=0)  # partitions start today
 SubjectId = uuid.UUID("00000000-0000-7000-8000-00000000c0de")
 
 
