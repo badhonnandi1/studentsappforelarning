@@ -16,7 +16,7 @@ The AI tutor (B4) and exams (B5) are out of scope.
 | 6 | Wire the answer transaction, repair job, batch sync, `rebuild_totals`, 17 clock cases | done |
 | 7 | Session completion and `/v1/home` | done |
 | 8 | Leaderboards, friends, anti-abuse flags | done: boards, read, rollover, friends, flags review, GAM admin |
-| 9 | PLAN inbox and push (`b03_11`) | part 1 done: inbox, push (FCM + fake), tokens, preferences, quiet hours |
+| 9 | PLAN inbox and push (`b03_11`) | done: inbox, push (FCM + fake), tokens, preferences, quiet hours, countdowns, study hour, streak reminders, template editor |
 | 10 | PRAC personal (`b03_06`): bookmarks, folders, notes, error reports | — |
 | 11 | CMS-04a practice rescoring (`b03_12`) | — |
 | 12 | Telemetry: `POST /v1/events:batch` → Redis stream → S3 | — |

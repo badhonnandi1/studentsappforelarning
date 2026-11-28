@@ -9,10 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ids import uuid7
-from app.modules import nfr
+from app.modules import gam, nfr, plan
 from app.modules.nfr.contracts.jobs import JobContext
 from app.modules.nfr.internal.models import Job
-from app.modules.plan import job_handlers
 from app.modules.plan.internal.models import Delivery, PushToken
 from app.modules.plan.internal.services import tokens
 from app.modules.plan.internal.services.notify import DELIVER_KIND
@@ -44,7 +43,7 @@ async def token(session: AsyncSession, user_id: uuid.UUID, value: str, now: date
 
 async def run_jobs(session: AsyncSession, now: datetime, kind: str = DELIVER_KIND) -> int:
     """Run the queued jobs of ``kind`` that are due at ``now``; how many ran."""
-    handler = job_handlers()[kind]
+    handler = {**plan.job_handlers(), **gam.job_handlers()}[kind]
     async with session.begin():
         due = (await session.scalars(select(Job).where(Job.kind == kind, Job.status == "queued",
                                                        Job.run_at <= now))).all()  # fmt: skip

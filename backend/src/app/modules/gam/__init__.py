@@ -76,9 +76,17 @@ def routers() -> list[Any]:
 
 def job_handlers() -> dict[str, Any]:
     from app.modules.gam.internal.boards import rebuild, rollover
-    from app.modules.gam.internal.services import flags, repair, session_rewards, settle_job
+    from app.modules.gam.internal.services import (
+        flags,
+        reminders,
+        repair,
+        session_rewards,
+        settle_job,
+    )
 
     return {
+        reminders.SCHEDULE_KIND: reminders.schedule,
+        reminders.SEND_KIND: reminders.send,
         flags.MEMBER_KIND: flags.handle_member,
         rebuild.KIND: rebuild.handle,
         rollover.KIND: rollover.handle,
@@ -90,6 +98,6 @@ def job_handlers() -> dict[str, Any]:
 
 def periodic_jobs() -> list[Any]:
     from app.modules.gam.internal.boards import rollover
-    from app.modules.gam.internal.services import settle_job
+    from app.modules.gam.internal.services import reminders, settle_job
 
-    return [settle_job.PERIODIC, rollover.PERIODIC]
+    return [settle_job.PERIODIC, rollover.PERIODIC, reminders.PERIODIC]

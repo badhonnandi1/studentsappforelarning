@@ -96,6 +96,8 @@ ROUTES: dict[str, Kind] = {
     "GET /v1/notifications": U, "POST /v1/notifications:mark-read": U,
     "POST /v1/push-tokens": U, "DELETE /v1/push-tokens/{token_id}": U,
     "GET /v1/notification-preferences": U, "PUT /v1/notification-preferences": U,
+    "GET /v1/countdowns": U,
+    "POST /v1/admin/templates": S, "PATCH /v1/admin/templates/{code}": S,
     "GET /v1/admin/gam/flags": S, "POST /v1/admin/gam/flags/{user_id}:decide": S,
     "POST /v1/admin/gam/rules": S, "POST /v1/admin/gam/boards:rebuild": S,
 }  # fmt: skip

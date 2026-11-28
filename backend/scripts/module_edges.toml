@@ -3,16 +3,16 @@
 
 [edges]
 ops = ["nfr"]
-plan = ["nfr", "ops"]
+plan = ["nfr", "ops", "tax"]  # tax: exam dates for countdowns (b3 step 9)
 com = ["ops", "nfr"]
 tax = ["ops", "nfr"]
 auth = ["ops", "com", "plan", "tax", "nfr"]
 qb = ["tax", "ops", "nfr"]
 cms = ["qb", "tax", "ops", "nfr", "auth", "com"]  # com: moderated error-report text
 pay = ["tax", "plan", "nfr", "ops", "auth"]  # auth: the exam year of "until exam" products (b3 step 1)
-gam = ["ops", "nfr", "auth"]  # nfr: outbox, jobs, schedules (b3 step 5); auth: board profiles (step 8)
+gam = ["ops", "nfr", "auth", "plan"]  # nfr: outbox, jobs, schedules (b3 step 5); auth: board profiles (step 8); plan: reminders (9)
 anl = ["tax", "exam", "auth", "gam"]  # auth: enrolment ownership (b3 step 4); gam: streak (step 5)
-prac = ["qb", "pay", "anl", "gam", "cms", "tax", "auth", "nfr", "ops"]  # tax, auth, nfr, ops: b3 step 2
+prac = ["qb", "pay", "anl", "gam", "cms", "tax", "auth", "nfr", "ops", "plan"]  # tax, auth, nfr, ops: b3 step 2; plan: answer hours (step 9)
 exam = ["qb", "pay", "plan", "auth"]
 ai = ["qb", "prac", "pay", "exam", "par"]
 inst = ["ai", "qb", "exam", "pay", "auth"]

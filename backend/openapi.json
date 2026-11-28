@@ -915,6 +915,75 @@
         "title": "Countdown",
         "type": "object"
       },
+      "CountdownOut": {
+        "properties": {
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "enrolment_id": {
+            "format": "uuid",
+            "title": "Enrolment Id",
+            "type": "string"
+          },
+          "exam_year": {
+            "title": "Exam Year",
+            "type": "integer"
+          },
+          "is_confirmed": {
+            "title": "Is Confirmed",
+            "type": "boolean"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "track": {
+            "$ref": "#/components/schemas/app__modules__plan__internal__schemas__planner__TrackRef"
+          }
+        },
+        "required": [
+          "enrolment_id",
+          "track",
+          "exam_year",
+          "starts_on",
+          "days_left",
+          "is_confirmed"
+        ],
+        "title": "CountdownOut",
+        "type": "object"
+      },
+      "CountdownsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CountdownOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CountdownsOut",
+        "type": "object"
+      },
       "CustomFilters": {
         "additionalProperties": false,
         "properties": {
@@ -1397,7 +1466,7 @@
             "$ref": "#/components/schemas/VersionRef"
           },
           "track": {
-            "$ref": "#/components/schemas/TrackRef"
+            "$ref": "#/components/schemas/app__modules__auth__internal__schemas__enrolments__TrackRef"
           },
           "version_lang": {
             "title": "Version Lang",
@@ -7024,6 +7093,137 @@
         "title": "SyncOut",
         "type": "object"
       },
+      "TemplateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "push",
+              "sms",
+              "inbox"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 80,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+            "title": "Code",
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "lang",
+          "channel",
+          "body"
+        ],
+        "title": "TemplateIn",
+        "type": "object"
+      },
+      "TemplateOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "push",
+              "sms",
+              "inbox"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "lang",
+          "channel",
+          "body",
+          "version",
+          "updated_at"
+        ],
+        "title": "TemplateOut",
+        "type": "object"
+      },
+      "TemplatePatch": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "push",
+              "sms",
+              "inbox"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lang",
+          "channel",
+          "body",
+          "version"
+        ],
+        "title": "TemplatePatch",
+        "type": "object"
+      },
       "TermIn": {
         "additionalProperties": false,
         "properties": {
@@ -7476,40 +7676,6 @@
           }
         },
         "title": "TrackPatch",
-        "type": "object"
-      },
-      "TrackRef": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "name_bn": {
-            "title": "Name Bn",
-            "type": "string"
-          },
-          "name_en": {
-            "title": "Name En",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "kind",
-          "name_bn",
-          "name_en"
-        ],
-        "title": "TrackRef",
         "type": "object"
       },
       "TracksOut": {
@@ -8020,6 +8186,40 @@
         "title": "StreakOut",
         "type": "object"
       },
+      "app__modules__auth__internal__schemas__enrolments__TrackRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name_bn": {
+            "title": "Name Bn",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "name_bn",
+          "name_en"
+        ],
+        "title": "TrackRef",
+        "type": "object"
+      },
       "app__modules__auth__internal__schemas__me__SessionOut": {
         "properties": {
           "app_version": {
@@ -8111,6 +8311,44 @@
           "at_risk"
         ],
         "title": "StreakOut",
+        "type": "object"
+      },
+      "app__modules__plan__internal__schemas__planner__TrackRef": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "TrackRef",
         "type": "object"
       },
       "app__modules__prac__internal__schemas__sessions__SessionOut": {
@@ -11836,6 +12074,137 @@
         ]
       }
     },
+    "/v1/admin/templates": {
+      "post": {
+        "operationId": "create_v1_admin_templates_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/templates/{code}": {
+      "patch": {
+        "operationId": "update_v1_admin_templates__code__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplatePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/tracks": {
       "get": {
         "description": "Every track, active or not, with all its versions (drafts included).",
@@ -12587,6 +12956,55 @@
         "summary": "Consent Document",
         "tags": [
           "reference"
+        ]
+      }
+    },
+    "/v1/countdowns": {
+      "get": {
+        "operationId": "countdowns_v1_countdowns_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountdownsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Countdowns",
+        "tags": [
+          "planner"
         ]
       }
     },

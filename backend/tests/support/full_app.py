@@ -25,8 +25,9 @@ from app.modules import com, plan
 from app.modules.auth.internal.models import User
 from app.modules.auth.internal.schemas.auth import DeviceInfo
 from app.modules.auth.internal.services import sign_in
-from app.modules.auth.internal.services.recipients import load_recipients
+from app.modules.auth.internal.services.recipients import load_enrolments, load_recipients
 from app.modules.auth.internal.services.sessions import BanRevoker
+from app.modules.prac.internal.repositories.hours import study_hours
 from app.modules.registry import all_routers
 from tests.modules.auth.conftest import uploads_storage
 from tests.support.tokens import bearer, ensure_keys, staff_token
@@ -39,7 +40,7 @@ STAFF_NO_GRANT = uuid.UUID("00000000-0000-7000-8000-00000000a004")
 STAFF_PERMISSIONS = (
     "audit.read", "ops.config", "role.grant", "moderation", "curriculum", "content.author",
     "content.read", "content.verify", "content.publish", "content.lead", "content.triage",
-    "pay.catalogue", "gam.review", "gam.rules",
+    "pay.catalogue", "gam.review", "gam.rules", "plan.templates",
 )  # fmt: skip
 
 
@@ -59,11 +60,15 @@ async def wired() -> AsyncIterator[None]:
     actor_mod.set_grants_loader(grants)
     com.set_session_revoker(BanRevoker())
     plan.set_recipient_loader(load_recipients)
+    plan.set_enrolment_loader(load_enrolments)
+    plan.set_answer_hours(study_hours)
     ensure_keys()
     yield
     actor_mod.set_grants_loader(None)
     com.set_session_revoker(None)
     plan.set_recipient_loader(None)
+    plan.set_enrolment_loader(None)
+    plan.set_answer_hours(None)
 
 
 @pytest.fixture

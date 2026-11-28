@@ -428,3 +428,54 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - `PUSH_BACKEND=fake` is refused in staging and prod, like `SMS_BACKEND`.
 - **Retention:** partition maintenance keeps `notifications` for 6 months and `deliveries`
   for 3 (01).
+
+### Step 9 (part 2): countdowns, study hour, reminders, template editor
+
+- **New edges:** `plan → tax` (exam dates), `gam → plan` (reminders) and `prac → plan`
+  (PRAC registers its answer hours). None of these makes a cycle: PLAN still imports only
+  NFR, OPS and TAX.
+  - The countdowns read enrolments through an `EnrolmentLoader` that AUTH registers.
+  - The study-hour job reads hours through an `AnswerHours` provider that PRAC registers.
+  - Both are declared in `plan.contracts.sources`, the same pattern as the recipient loader.
+- **Countdowns:** `GET /v1/countdowns` returns one item per active enrolment.
+  - `track` is `{id, code, name}`, with the name following `Accept-Language`.
+  - A track without an exam date for that year returns `starts_on` and `days_left` as
+    null and `is_confirmed: false`.
+  - `days_left` counts Dhaka days and never goes below 0, like the home card.
+- **Study hour:** `plan.study_hour.compute` runs at 03:00 Dhaka.
+  - It computes `mode()` of the Dhaka hour of `effective_at` over the last 14 Dhaka days;
+    ties go to the earlier hour.
+  - It batches 1,000 users per job by user id, reading `ix_attempt_answers_user_day`.
+  - It is a pure upsert. A learner with no answers in the window keeps their hour.
+  - There is no benchmark of this query yet; step 13 measures it.
+- **PLAN API:** 07 names `get_usual_study_hour`. It is exposed as the batch
+  `get_usual_study_hours(session, user_ids)` and `users_with_study_hour(session, hour,
+  after, limit)`; the second serves `ix_preferences_study_hour`, so the hourly job reads one
+  hour's users, not every streak.
+- **Reminders:**
+  - Every hour at hh:00, `gam.reminders.schedule` takes the users whose usual hour is the
+    next hour and keeps those with `current_length > 0` and nothing counted that Dhaka day.
+  - For each, it enqueues **`gam.reminders.send`** at that hour, with dedupe key
+    `remind:{user}:{date}` until the end of the Dhaka day (07 §C.7).
+  - `gam.reminders.send` is a GAM job instead of `plan.schedule_notify`, so the streak is
+    checked again when the reminder is due. A learner who studied in the last hour gets
+    nothing.
+  - The notice expires at the end of that Dhaka day, so a push held by quiet hours is
+    dropped and not delivered the next morning.
+  - Users without a learned hour get no reminder; no default hour is invented.
+- **Template editor:**
+  - `POST /v1/admin/templates` creates a template at version 1; an existing
+    `(code, lang, channel)` returns 409 `template_exists`.
+  - `PATCH /v1/admin/templates/{code}` takes `{lang, channel, body, version}`. `version` is
+    the version being replaced; a stale one returns 409 `version_conflict`.
+  - Validation:
+    - Placeholders must be `{snake_case}` (422 `invalid_placeholder`).
+    - SMS bodies fit in 2 segments (422 `template_too_long`).
+    - An inbox body's first line is its title and must not be empty
+      (422 `template_title_missing`).
+    - A patch may drop placeholders but not add them (422 `placeholders_changed`), because
+      senders pass a fixed set of parameters.
+  - Both routes are audited (`plan.template.create` and `plan.template.update`) and need
+    Staff `plan.templates` with an `Idempotency-Key`.
+  - Each write clears this process's template cache; other processes pick up the change
+    within 60 seconds.

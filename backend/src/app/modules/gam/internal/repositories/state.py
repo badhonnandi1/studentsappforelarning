@@ -6,7 +6,7 @@ Lock order in one transaction: ``user_totals`` → ``daily_activity`` → ``stre
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import select, update
@@ -108,3 +108,15 @@ async def to_settle(
     if after is not None:
         stmt = stmt.where(s.user_id > after)
     return list((await session.scalars(stmt.order_by(s.user_id).limit(limit))).all())  # fmt: skip
+
+
+async def at_risk(
+    session: AsyncSession, user_ids: Sequence[uuid.UUID], day: date
+) -> dict[uuid.UUID, int]:
+    """Of ``user_ids``, those with a running streak and nothing counted on ``day``: their
+    current length."""
+    s = StreakState
+    rows = await session.execute(select(s.user_id, s.current_length).where(
+        s.user_id.in_(user_ids), s.current_length > 0,
+        s.last_counted_date.is_(None) | (s.last_counted_date < day)))  # fmt: skip
+    return dict(rows.all())

@@ -16,14 +16,16 @@ SCHEMA = "practice"
 
 
 def startup() -> None:
-    """Hooks other modules call back into: the PAY quota recount and the GAM reward repair.
-    Idempotent."""
-    from app.modules import gam, pay
+    """Hooks other modules call back into: the PAY quota recount, the GAM reward repair and
+    PLAN's answer hours. Idempotent."""
+    from app.modules import gam, pay, plan
+    from app.modules.prac.internal.repositories.hours import study_hours
     from app.modules.prac.internal.services import reward_context
     from app.modules.prac.internal.services.history import answers_between
 
     pay.register_recounter(pay.QuotaFeature.QUESTIONS, answers_between)
     gam.register_answer_loader(reward_context.load)
+    plan.set_answer_hours(study_hours)
 
 
 def routers() -> list[Any]:
