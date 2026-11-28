@@ -5751,6 +5751,163 @@
         "title": "SummaryOut",
         "type": "object"
       },
+      "SyncAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientClock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "question_version_id": {
+            "format": "uuid",
+            "title": "Question Version Id",
+            "type": "string"
+          },
+          "response": {
+            "additionalProperties": true,
+            "title": "Response",
+            "type": "object"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "time_spent_ms": {
+            "maximum": 86400000.0,
+            "minimum": 0.0,
+            "title": "Time Spent Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_version_id",
+          "lang",
+          "response",
+          "time_spent_ms",
+          "answered_at",
+          "session_id"
+        ],
+        "title": "SyncAnswer",
+        "type": "object"
+      },
+      "SyncError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "SyncError",
+        "type": "object"
+      },
+      "SyncIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/SyncAnswer"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "SyncIn",
+        "type": "object"
+      },
+      "SyncItem": {
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "duplicate",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer_id",
+          "status"
+        ],
+        "title": "SyncItem",
+        "type": "object"
+      },
+      "SyncOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SyncItem"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "SyncOut",
+        "type": "object"
+      },
       "TermIn": {
         "additionalProperties": false,
         "properties": {
@@ -11772,6 +11929,47 @@
         "summary": "Node",
         "tags": [
           "curriculum"
+        ]
+      }
+    },
+    "/v1/practice/answers:sync": {
+      "post": {
+        "operationId": "sync_answers_v1_practice_answers_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Answers",
+        "tags": [
+          "practice"
         ]
       }
     },

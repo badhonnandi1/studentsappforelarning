@@ -132,3 +132,9 @@ async def add_flags(
     await session.execute(update(AttemptAnswer).where(
         AttemptAnswer.user_id == user_id, AttemptAnswer.id == answer_id)
         .values(flags=AttemptAnswer.flags.op("|")(bits)))  # fmt: skip
+
+
+async def for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[AttemptAnswer]:
+    """Every answer of the user (one partition), in receipt order: rebuilds."""
+    stmt = select(AttemptAnswer).where(AttemptAnswer.user_id == user_id)
+    return (await session.scalars(stmt.order_by(AttemptAnswer.received_at, AttemptAnswer.id))).all()

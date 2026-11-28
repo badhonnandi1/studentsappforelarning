@@ -14,6 +14,7 @@ from app.core.ids import uuid7
 from app.modules import gam
 from app.modules.gam.internal.engine import rules as rules_mod
 from app.modules.gam.internal.engine.rules import RuleSet
+from app.modules.gam.internal.models import StreakDay, StreakState
 from app.shared.dhaka_date import DHAKA, dhaka_date
 from tests.support.users import make_user
 
@@ -90,3 +91,13 @@ async def reward(
 
 def days(n: int, start: date = DAY) -> list[date]:
     return [start + timedelta(days=i) for i in range(n)]
+
+
+async def seed(session: AsyncSession, user: uuid.UUID, *, length: int, settled: date,
+               freezes: int = 0, started: date | None = None, counted: tuple[date, ...] = ()) -> None:  # fmt: skip
+    async with session.begin():
+        session.add(StreakState(user_id=user, current_length=length, longest=length,
+                                started_on=started or (settled - timedelta(days=length - 1) if length else None),
+                                last_settled_date=settled, freezes_held=freezes,
+                                last_counted_date=max(counted) if counted else None))  # fmt: skip
+        session.add_all(StreakDay(user_id=user, dhaka_date=d, status="counted") for d in counted)

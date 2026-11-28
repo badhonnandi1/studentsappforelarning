@@ -94,3 +94,33 @@ async def test_answer_route_new_replay_and_key_check(
     wrong_key = await api.post(url, json={**answer, "answer_id": str(uuid7())},
                                headers={**me, "Idempotency-Key": str(uuid7())})  # fmt: skip
     assert wrong_key.json()["error"]["code"] == "idempotency_mismatch"
+
+
+async def test_sync_saves_each_answer_on_its_own(
+    api: httpx.AsyncClient, session: AsyncSession, clock: FrozenClock, bank: Bank, mine: uuid.UUID
+) -> None:
+    me = await _headers(session, clock, STUDENT)
+    start = {"client_session_id": str(uuid.uuid4()), "enrolment_id": str(mine), "kind": "chapter",
+             "node_id": str(bank.free)}  # fmt: skip
+    out = (await api.post("/v1/practice/sessions", json=start, headers=me)).json()
+    sid, vids = out["session_id"], [i["question_version_id"] for i in out["items"]]
+
+    def item(vid: str, selected: str = "ga", **over: object) -> dict[str, object]:
+        return {"answer_id": str(uuid7()), "session_id": sid, "question_version_id": vid,
+                "lang": "bn", "response": {"selected": [selected]}, "time_spent_ms": 9000,
+                "answered_at": clock.now().isoformat(), **over}  # fmt: skip
+
+    first = item(vids[0])
+    batch = [first, item(vids[1], "ka"), first, item(vids[2], session_id=str(uuid.uuid4()))]
+    got = await api.post("/v1/practice/answers:sync", json={"answers": batch}, headers=me)
+    assert got.status_code == 200, got.text
+    results = got.json()["results"]
+    assert [r["answer_id"] for r in results] == [b["answer_id"] for b in batch]
+    assert [r["status"] for r in results] == ["stored", "stored", "duplicate", "rejected"]
+    assert (results[0]["result"]["xp_awarded"], results[1]["result"]["is_correct"]) == (5, False)
+    assert results[3] == {"answer_id": batch[3]["answer_id"], "status": "rejected",
+                          "error": {"code": "session_not_found"}}  # fmt: skip
+    too_many = {"answers": [item(vids[0]) for _ in range(51)]}
+    assert (
+        await api.post("/v1/practice/answers:sync", json=too_many, headers=me)
+    ).status_code == 422

@@ -98,3 +98,47 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - `occurred_at` is the effective time and `recorded_at` is the receipt.
   - `marks_awarded` is a decimal string.
 - **ANL session count:** `new_session` is true for the first stored answer of its session.
+
+### Step 6 (part 2): batch sync, rebuild and the clock cases
+
+- **`POST /v1/practice/answers:sync`:**
+  - Body `{answers: [SaveAnswerRequest + session_id]}`, 1 to 50 answers; 51 is a 422.
+  - Each answer goes through `answer_save.save` in its own transaction, so one rejection
+    never undoes another and the per-answer quota rule holds.
+  - The response is `{results: [{answer_id, status, error?, result?}]}` in request order.
+    `status` is `stored`, `duplicate` or `rejected`; a rejection carries the `AppError` code
+    only (for example `session_not_found`). Other exceptions fail the request, as for a
+    single save.
+  - The shape is 07 §D.1's.
+- **Sync order (deviation):** 07's file plan says `answered_at` order. Answers are instead
+  saved in effective-time order (the monotonic evidence, else the receipt), then
+  `answered_at`. The wall clock is audit only (v2 §5.3), so it never decides
+  the order. A late day is therefore counted before a later answer in the same batch can
+  settle it lazily.
+- **`gam.rebuild_totals(session, user, contexts, now, compare=False)`:**
+  - PRAC supplies every answer's reward context (`reward_context.for_user`, built in memory,
+    one partition). GAM folds them in `recorded_at` order through the same pure rules
+    (repeat window, daily cap, goal, once-per-question clear).
+  - It returns the replayed answer and goal keys, the stored ones, and `missing`/`extra`.
+    Without `compare` it resets `xp_total` and `level` from the ledger, which stays the
+    source of truth for XP (v2 §5.6). It never writes ledger rows; a mismatch is reported,
+    not repaired.
+  - Session, correction and freeze rewards are outside its replay: they are not answer
+    rewards and join their own key paths in steps 7 and 11.
+  - The notebook transition is read back from the entry. If a question was cleared,
+    reopened and cleared again, the read-back names the last clearing answer. The +5 key is
+    per question, so only the day of that award can differ from the live path.
+- **Key paths contract (`tests/contract/test_reward_key_paths.py`):** two learners give the
+  same 13 answers with the same answer ids. One goes through the live transaction; the
+  other has GAM failing in the savepoint and is repaired by the job, run in queue order. The
+  ledger keys and amounts of both, and the rebuild's, are identical (77 XP: the goal, a
+  repeat past 24 h and a clear). The B5 exam consumer joins this test.
+- **Clock cases (`tests/modules/gam/test_clock_cases*.py`):**
+  - They run on a fixed calendar (Wed 25 to Tue 1 Dec 2026) and call `answer_save.save`
+    directly. The outbox has partitions only near today, so the rig captures outbox inserts
+    in memory instead of writing them.
+  - 17 of the 07 §C.6.2 cases are here. Case 15 (cap, then session XP) joins step 7, the
+    board half of case 2 joins step 8, and 17 and 18 (key correction) join step 11.
+  - The v2 §5.5 worked example needs key correction and boards, so it lands in step 11.
+- **`seed`** (streak state for tests) moved from `test_settlement.py` to the GAM conftest so
+  that the clock cases share it.

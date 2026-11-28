@@ -44,3 +44,9 @@ async def list_open(
     if subject_node_id is not None:
         stmt = stmt.where(MistakeEntry.subject_node_id == subject_node_id)
     return (await session.scalars(stmt.order_by(MistakeEntry.last_answer_at).limit(limit))).all()
+
+
+async def for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[MistakeEntry]:
+    return (
+        await session.scalars(select(MistakeEntry).where(MistakeEntry.user_id == user_id))
+    ).all()

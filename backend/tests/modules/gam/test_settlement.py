@@ -15,7 +15,7 @@ from app.modules import gam
 from app.modules.gam.internal.models import RewardTransaction, StreakDay, StreakState
 from app.modules.gam.internal.services import settle_job
 from app.modules.nfr.contracts.jobs import JobContext
-from tests.modules.gam.conftest import DAY, NOON, Learner, dhaka, reward
+from tests.modules.gam.conftest import DAY, NOON, Learner, dhaka, reward, seed
 from tests.support.users import make_user
 
 pytestmark = [pytest.mark.db]
@@ -23,16 +23,6 @@ pytestmark = [pytest.mark.db]
 
 def ago(n: int) -> date:
     return DAY - timedelta(days=n)
-
-
-async def seed(session: AsyncSession, user: uuid.UUID, *, length: int, settled: date,
-               freezes: int = 0, started: date | None = None, counted: tuple[date, ...] = ()) -> None:  # fmt: skip
-    async with session.begin():
-        session.add(StreakState(user_id=user, current_length=length, longest=length,
-                                started_on=started or (ago(length + 1) if length else None),
-                                last_settled_date=settled, freezes_held=freezes,
-                                last_counted_date=max(counted) if counted else None))  # fmt: skip
-        session.add_all(StreakDay(user_id=user, dhaka_date=d, status="counted") for d in counted)
 
 
 async def five(session: AsyncSession, learner: Learner, at: datetime) -> list[gam.RewardOutcome]:

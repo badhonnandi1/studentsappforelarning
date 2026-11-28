@@ -10,6 +10,8 @@ Other modules import only from here and from ``gam.contracts``.
   answer shows (its XP by ledger keys, the streak, that day's goal).
 - ``enqueue_repair(session, user_id, answer_id, now)`` and ``register_answer_loader(fn)``: the
   savepoint-failure path; PRAC registers the loader at startup (GAM may not import PRAC).
+- ``rebuild_totals(session, user_id, contexts, now, compare=False) -> Rebuilt``: the answer and goal
+  keys replayed from the facts PRAC supplies, compared with the ledger; totals reset from it.
 - ``reward_keys``: the only builder of ledger idempotency keys.
 """
 
@@ -27,6 +29,7 @@ from app.modules.gam.contracts.rewards import (
     StreakView,
 )
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
+from app.modules.gam.internal.services.rebuild import Rebuilt, rebuild_totals
 from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
 from app.modules.gam.internal.services.repair import register_answer_loader
 from app.modules.gam.internal.services.replay import answer_outcome
@@ -36,9 +39,9 @@ CODE = "GAM"
 SCHEMA = "rewards"
 
 __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
-           "NotebookTransition", "RewardOutcome", "StreakView", "answer_outcome",
+           "NotebookTransition", "Rebuilt", "RewardOutcome", "StreakView", "answer_outcome",
            "enqueue_repair", "get_streak", "job_handlers", "periodic_jobs",
-           "record_answer_rewards", "register_answer_loader", "reward_keys",
+           "rebuild_totals", "record_answer_rewards", "register_answer_loader", "reward_keys",
            "routers"]  # fmt: skip
 
 
