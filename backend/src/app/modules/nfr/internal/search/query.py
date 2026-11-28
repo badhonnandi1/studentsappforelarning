@@ -7,6 +7,11 @@ lists merged by reciprocal rank fusion (``k = 60``; the vector list joins in B4)
    and Bangla against Bangla through the same romanisation).
 4. **Maths:** overlap of the query's canonical maths tokens with ``math_tokens``.
 
+A query that reads as a whole formula (no ``$``, not Bangla, maths characters) is ranked by the
+maths list alone: the text lists only match stray LaTeX letters and digits, and a distractor
+found by two of them would outrank the formula's best match (06 §F.1 #6). When the maths list
+finds nothing, all four lists run.
+
 Each list keeps its best ``CANDIDATES`` rows; a version's rows in both languages count as one
 hit (its best). Ties break on the entity id, and the cursor is an offset into that order, so
 pages are stable while the index does not change. Without ``q`` the order is newest first.
@@ -69,16 +74,21 @@ def _where(f: SearchFilter) -> list[Any]:
     return conds
 
 
+def formula(q: str) -> bool:
+    """The whole query is a formula: no maths delimiters, not Bangla, and a maths character."""
+    return (not math_canonical.segments(q) and not bangla_text.is_bangla(q)
+            and any(c in MATH_HINTS for c in q))  # fmt: skip
+
+
 def maths_of(q: str) -> list[str]:
     """Delimited maths in the query, or the whole query when it reads as a formula."""
     if math_canonical.segments(q):
         return math_canonical.text_tokens(q)
-    if not bangla_text.is_bangla(q) and any(c in MATH_HINTS for c in q):
-        return math_canonical.tokens(q)
-    return []
+    return math_canonical.tokens(q) if formula(q) else []
 
 
 def _lists(q: str, conds: list[Any]) -> list[Select[uuid.UUID, uuid.UUID]]:
+    """The text lists, then the maths list (last) when the query has maths."""
     cols = (D.entity_id, D.id)
     out: list[Select[uuid.UUID, uuid.UUID]] = []
     if words := text_fields.lexemes(text_fields.plain(q)):
@@ -114,17 +124,28 @@ def _cursor(offset: int) -> str:
     return base64.urlsafe_b64encode(str(offset).encode()).decode()
 
 
-async def _ranked(session: AsyncSession, q: str, conds: list[Any]) -> list[tuple[uuid.UUID, float]]:
-    await session.execute(select(func.set_config("pg_trgm.word_similarity_threshold",
-                                                 TRGM_THRESHOLD, True)))  # fmt: skip
+async def _fuse(
+    session: AsyncSession, lists: list[Select[uuid.UUID, uuid.UUID]]
+) -> dict[uuid.UUID, float]:
     scores: dict[uuid.UUID, float] = {}
-    for stmt in _lists(q, conds):
+    for stmt in lists:
         seen: set[uuid.UUID] = set()
         for entity_id, _row_id in (await session.execute(stmt)).all():
             if entity_id in seen:  # the entity's other language: its best rank counts
                 continue
             seen.add(entity_id)
             scores[entity_id] = scores.get(entity_id, 0.0) + 1.0 / (RRF_K + len(seen))
+    return scores
+
+
+async def _ranked(session: AsyncSession, q: str, conds: list[Any]) -> list[tuple[uuid.UUID, float]]:
+    await session.execute(select(func.set_config("pg_trgm.word_similarity_threshold",
+                                                 TRGM_THRESHOLD, True)))  # fmt: skip
+    lists = _lists(q, conds)
+    alone = formula(q) and bool(maths_of(q))  # the maths list is then the last one
+    scores = await _fuse(session, lists[-1:]) if alone else {}
+    if not scores:
+        scores = await _fuse(session, lists)
     return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
 
 

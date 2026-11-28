@@ -57,7 +57,7 @@ ROLES: Final[dict[str, tuple[str, str, bool]]] = {
 
 ROLE_PERMISSIONS: Final[dict[str, tuple[str, ...]]] = {
     "content_author": (CONTENT_READ, CONTENT_AUTHOR),
-    "reviewer": (CONTENT_READ, CONTENT_VERIFY, CONTENT_TRIAGE),
+    "reviewer": (CONTENT_READ, CONTENT_AUTHOR, CONTENT_VERIFY, CONTENT_TRIAGE),  # + author: b02_13
     "ops_admin": (USER_READ, USER_WRITE, AUDIT_READ, OPS_CONFIG, MODERATION, PRIVACY),
     "super_admin": tuple(PERMISSIONS),
 }

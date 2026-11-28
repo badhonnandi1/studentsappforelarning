@@ -73,7 +73,8 @@ async def test_loader_reads_seeded_role_permissions(sessions: Callable[[], Async
     async with sessions() as s, s.begin():
         await grant_role(s, user_id, "reviewer", scope_type="subject", scope_id=SubjectId)
     grants = await rbac.make_grants_loader(sessions)(user_id)
-    assert {g.permission for g in grants} == {"content.read", "content.verify", "content.triage"}
+    assert {g.permission for g in grants} == {"content.read", "content.author", "content.verify",
+                                              "content.triage"}  # fmt: skip
     assert all(g.scope_id == SubjectId for g in grants)
 
 

@@ -1,7 +1,9 @@
 # Build 2 decisions and deviations: steps 1–4
 
-Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 5 onward are in
-[`BUILD_02_DECISIONS_2.md`](BUILD_02_DECISIONS_2.md).
+Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 5–6 are in
+[`BUILD_02_DECISIONS_2.md`](BUILD_02_DECISIONS_2.md), 7–8 in
+[`BUILD_02_DECISIONS_3.md`](BUILD_02_DECISIONS_3.md) and 9–11 in
+[`BUILD_02_DECISIONS_4.md`](BUILD_02_DECISIONS_4.md).
 
 ### Step 1 (TAX)
 

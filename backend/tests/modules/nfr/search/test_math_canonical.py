@@ -56,6 +56,7 @@ def test_segments_and_text_tokens_find_inline_and_display_maths() -> None:
 
 
 def test_division_roots_and_unclosed_groups() -> None:
-    assert canonical("a/b c") == canonical("c a/b") == "a/b*c"
+    assert canonical("a/b c") == canonical("c a/b") == "\\frac{a}{b}*c"
+    assert canonical("P=W/t") == canonical(r"P = \dfrac{W}{t}") == canonical(r"P=W\div t")
     assert canonical(r"\sqrt[3]{x}") == r"\sqrt[3]{x}"
     assert canonical("(a+b") == canonical("b+a") == "a+b"

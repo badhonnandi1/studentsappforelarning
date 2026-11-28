@@ -1,8 +1,9 @@
 """LaTeX to canonical maths tokens for search (06 §C.1 step 7, NFR-04).
 
-Styling and spacing commands go, ``\\dfrac`` becomes ``\\frac`` and ``\\cdot`` becomes ``*``. A
-small recursive-descent parser reads sums, products (implicit too), powers, subscripts,
-``\\frac``, ``\\sqrt``, groups and relations; operands of ``+``, ``*`` and ``=`` are sorted, so
+Styling and spacing commands go, ``\\dfrac`` becomes ``\\frac`` and ``\\cdot`` becomes ``*``,
+and ``a/b`` (or ``a \\div b``) parses as ``\\frac{a}{b}``. A small recursive-descent parser
+reads sums, products (implicit too), powers, subscripts, ``\\frac``, ``\\sqrt``, groups and
+relations; operands of ``+``, ``*`` and ``=`` are sorted, so
 ``x^2+2x+1`` and ``1+2x+x^{2}`` print the same. The tokens are the canonical form of every
 compound sub-expression; input the parser cannot read falls back to its cleaned text.
 """
@@ -29,7 +30,7 @@ ENDS: Final = frozenset({"+", "-", "}", ")", "]", *RELATIONS})
 
 @dataclass(frozen=True)
 class Node:
-    op: str  # a leaf's text, or an operator: + * = ^ _ / neg frac sqrt
+    op: str  # a leaf's text, or an operator: + * = ^ _ neg frac sqrt
     args: tuple[Node, ...] = ()
 
     @property
@@ -81,7 +82,7 @@ class _Parser:
                 self.take()
             elif nxt == "/":
                 self.take()
-                factors[-1] = Node("/", (factors[-1], self.power()))
+                factors[-1] = Node("frac", (factors[-1], self.power()))  # a/b is \frac{a}{b}
                 continue
             factors.append(self.power())
         return factors[0] if len(factors) == 1 else Node("*", tuple(factors))
@@ -139,8 +140,6 @@ def render(node: Node) -> str:
         return "-" + _wrap(node.args[0])
     if node.op in ("^", "_"):
         return f"{_wrap(node.args[0])}{node.op}{{{render(node.args[1])}}}"
-    if node.op == "/":
-        return f"{_wrap(node.args[0])}/{_wrap(node.args[1])}"
     if node.op == "sqrt" and len(node.args) == 2:
         return f"\\sqrt[{render(node.args[1])}]{{{render(node.args[0])}}}"
     args = "".join(f"{{{render(a)}}}" for a in node.args)
