@@ -64,13 +64,16 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/admin/syllabus-versions": S, "PATCH /v1/admin/syllabus-versions/{version_id}": S,
     "GET /v1/admin/syllabus-versions/{version_id}/tree": S,
     "POST /v1/admin/nodes": S, "PATCH /v1/admin/nodes/{node_id}": S,
+    "POST /v1/admin/papers": S, "PATCH /v1/admin/papers/{paper_id}": S,
+    "POST /v1/admin/concept-notes": S, "PATCH /v1/admin/concept-notes/{note_id}": S,
 }  # fmt: skip
 PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key": "kill.tutor",
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),
           "report_id": str(uuid.uuid4()), "restriction_id": str(uuid.uuid4()),
           "term_id": str(uuid.uuid4()), "track_id": str(uuid.uuid4()),
           "version_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4()), "year": "2027",
-          "enrolment_id": str(uuid.uuid4())}  # fmt: skip
+          "enrolment_id": str(uuid.uuid4()), "paper_id": str(uuid.uuid4()),
+          "note_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

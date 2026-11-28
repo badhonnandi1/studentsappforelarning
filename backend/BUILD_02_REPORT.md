@@ -15,7 +15,7 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 | 1 | TAX: `b02_01`–`b02_02`, tree service, copy-forward, cached public reads, admin API, seed | done |
 | 2 | AUTH-05 enrolments (`b02_03`), `profiles.board_code` FK | done |
 | 3 | QB answer-key types, validators, comparators | done |
-| 4 | QB models (`b02_04`–`b02_09`) and services | part 1 done (tables, trigger, authoring) |
+| 4 | QB models (`b02_04`–`b02_09`) and services | done (CMS question routes and draft autosave in step 6; media confirm in step 10) |
 | 5 | KaTeX Node CLI, render job, preview | — |
 | 6 | CMS workflow (`b02_10`), blind verification, publish | — |
 | 7 | Search indexing and query (`b02_12`) | — |
@@ -179,6 +179,21 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
   autosave) are CMS routes in step 6. They call `qb.create_question` and `qb.new_version` and
   add the workflow event in the same transaction. Papers and concept notes stay QB routes.
 - **Media confirm** moves from step 4 to step 10, with the rest of media.
+- **`qv:` cache holds selectable versions only.** 06 §C.6 caches published versions, but
+  `render_status`, `index_status`, `difficulty_computed` and `status` (on retire) still change
+  after publish and are in the DTO. Only published, rendered and indexed versions are cached.
+  `qb.forget_versions` drops all six forms (`bn`/`en`/`all` × `k`/`nk`); retire (step 6) and
+  re-render (step 5) call it. `lang` is `all` in the key when no language is asked for.
+- **`get_versions`** keeps the order asked and leaves unknown ids out. `get_rubric` is
+  `get_versions(..., include_key=True)` until a caller needs a separate function.
+- **`get_selectable_versions`** takes a frozen `SelectableFilter` and returns small
+  `Candidate` rows ordered by version id (at most 5,000), for PRAC's policy. Node filters
+  expand subtrees through `tax.get_subtree_ids` (`qb` may not read `curriculum`). `tenant_id=None` reads the platform bank only; a tenant reads the
+  platform bank and its own questions.
+- **Papers** go draft → published (needs an item) → retired; else 409 `invalid_transition`.
+  **Concept notes** are edited in place (a text change clears `rendered_html`); they go
+  draft ↔ in review → published → retired, and back to draft.
+- **Edges:** `qb → ops, nfr` (audit and idempotency); `tax.get_subtree_ids` is new.
 
 ## Acceptance criteria (06 §F.1)
 

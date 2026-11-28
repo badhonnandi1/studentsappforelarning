@@ -96,6 +96,18 @@ async def is_descendant(session: AsyncSession, node_id: uuid.UUID, ancestor_id: 
     return bool(await session.scalar(sql, {"a": ancestor_id, "n": node_id}))
 
 
+async def subtree_ids(session: AsyncSession, ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    """The given nodes and every node below them (active or not), in one query."""
+    if not ids:
+        return set()
+    sql = text(
+        "SELECT n.id FROM curriculum.taxonomy_nodes n JOIN curriculum.taxonomy_nodes a "
+        "ON a.syllabus_version_id = n.syllabus_version_id AND n.path <@ a.path "
+        "WHERE a.id = ANY(:ids)"
+    )
+    return set((await session.scalars(sql, {"ids": list(ids)})).all())
+
+
 def add_all(session: AsyncSession, rows: Sequence[TaxonomyNode]) -> None:
     session.add_all(rows)
 

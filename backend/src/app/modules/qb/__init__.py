@@ -1,12 +1,20 @@
 """QB (qbank): question bank. Public API of the module.
 
-Build 2 step 3 adds the answer-key type system: ``parse_key``/``parse_response`` validate key
-and response JSON per question type, ``keys_equal`` backs blind verification, and
-``score_response`` auto-scores one response (PRAC and EXAM from Build 3).
+Other modules read questions only through these functions and the ``contracts`` DTOs; every
+call runs in the caller's session and transaction.
+
+- **Answer keys:** ``parse_key``/``parse_response`` validate key and response JSON per type,
+  ``keys_equal`` backs blind verification, ``score_response`` auto-scores one response.
+- **Authoring:** ``create_question`` (v1, draft) and ``new_version`` (CMS and imports).
+- **Reads:** ``get_versions`` (frozen DTOs, no key unless asked, cached once selectable) and
+  ``get_selectable_versions`` (candidates for PRAC and EXAM).
 """
 
 from __future__ import annotations
 
+from typing import Any
+
+from app.modules.qb.contracts.authoring import QuestionIn, VersionIn
 from app.modules.qb.contracts.question_types import (
     AUTO_SCORED,
     OPTION_TYPES,
@@ -19,7 +27,15 @@ from app.modules.qb.contracts.question_types import (
     parse_response,
 )
 from app.modules.qb.contracts.scoring import Score
+from app.modules.qb.contracts.selection import Candidate, SelectableFilter
+from app.modules.qb.contracts.versions import CreatedVersion, QuestionVersionDTO
+from app.modules.qb.internal.services.authoring import create_question, new_version
 from app.modules.qb.internal.services.key_compare import keys_equal
+from app.modules.qb.internal.services.read import (
+    forget_versions,
+    get_selectable_versions,
+    get_versions,
+)
 from app.modules.qb.internal.services.scoring import score_response
 
 CODE = "QB"
@@ -33,11 +49,29 @@ __all__ = [
     "SCHEMA",
     "WRITTEN_TYPES",
     "AnswerKey",
+    "Candidate",
+    "CreatedVersion",
+    "QuestionIn",
     "QuestionType",
+    "QuestionVersionDTO",
     "Response",
     "Score",
+    "SelectableFilter",
+    "VersionIn",
+    "create_question",
+    "forget_versions",
+    "get_selectable_versions",
+    "get_versions",
     "keys_equal",
+    "new_version",
     "parse_key",
     "parse_response",
+    "routers",
     "score_response",
 ]
+
+
+def routers() -> list[Any]:
+    from app.modules.qb.internal.routes import admin_papers
+
+    return [admin_papers.router]

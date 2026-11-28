@@ -86,6 +86,11 @@ async def is_descendant(session: AsyncSession, node_id: uuid.UUID, ancestor_id: 
     return await nodes.is_descendant(session, node_id, ancestor_id)
 
 
+async def get_subtree_ids(session: AsyncSession, node_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    """The nodes and all their descendants: "this chapter and everything under it"."""
+    return await nodes.subtree_ids(session, node_ids)
+
+
 async def get_exam_date(
     session: AsyncSession, track_id: uuid.UUID, exam_year: int
 ) -> ExamDateDTO | None:

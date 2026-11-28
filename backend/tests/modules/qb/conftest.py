@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security.actor import Actor
@@ -17,6 +18,8 @@ from tests.modules.tax.conftest import add, curator, make_track
 from tests.support.users import make_user
 
 __all__ = ["curator"]
+EN_BODY = {"body": "What is force?", "options": [{"label": x, "text": "option"}
+                                                for x in ("ka", "kha", "ga", "gha")]}  # fmt: skip
 MCQ = [{"label": label, "text": f"বিকল্প {label}"} for label in ("ka", "kha", "ga", "gha")]
 
 
@@ -75,3 +78,11 @@ async def create(
 ) -> CreatedVersion:
     async with session.begin():
         return await authoring.create_question(session, author, question(tree, qtype, **over))
+
+
+async def release(session: AsyncSession, version_id: uuid.UUID, *, piped: bool = True) -> None:
+    """Publish a version the way CMS will (step 6); ``piped`` also marks it rendered and indexed."""
+    done = ", render_status = 'done', index_status = 'done'" if piped else ""
+    async with session.begin():
+        await session.execute(text(f"UPDATE qbank.question_versions SET status = 'published', "  # noqa: S608
+                                   f"published_at = now(){done} WHERE id = :v"), {"v": version_id})  # fmt: skip

@@ -35,7 +35,9 @@ STUDENT = uuid.UUID("00000000-0000-7000-8000-00000000a001")
 OTHER_STUDENT = uuid.UUID("00000000-0000-7000-8000-00000000a002")
 STAFF = uuid.UUID("00000000-0000-7000-8000-00000000a003")  # holds STAFF_PERMISSIONS
 STAFF_NO_GRANT = uuid.UUID("00000000-0000-7000-8000-00000000a004")
-STAFF_PERMISSIONS = ("audit.read", "ops.config", "role.grant", "moderation", "curriculum")
+STAFF_PERMISSIONS = (
+    "audit.read", "ops.config", "role.grant", "moderation", "curriculum", "content.author",
+)  # fmt: skip
 
 
 async def grants(user_id: uuid.UUID) -> list[Grant]:
