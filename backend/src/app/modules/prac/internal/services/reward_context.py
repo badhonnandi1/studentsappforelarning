@@ -2,10 +2,11 @@
 ``gam.repair_from_answer`` through the loader PRAC registers at startup, and for
 ``gam.rebuild_totals`` (every answer of a user, built in memory).
 
-Outside the live transaction the notebook transition is read back from the entry: ``cleared``
-for the answer whose time is the entry's ``cleared_at``, else ``unchanged``. If a question was
-cleared, reopened and cleared again, that names the last clearing answer; the +5 key is per
-question, so only its day can differ from the live award."""
+For the repair job the notebook was already recomputed in the answer transaction, so the
+transition is read back from the entry: ``cleared`` for the answer whose time is the entry's
+``cleared_at``, else ``unchanged``. ``for_user`` (the rebuild) instead folds the notebook over
+every answer in receipt order (``notebook_fold``), so a question cleared and later reopened
+still yields the +5 its clearing answer earned."""
 
 from __future__ import annotations
 
@@ -16,9 +17,10 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules import gam, qb
-from app.modules.prac.internal.models import AttemptAnswer, MistakeEntry
+from app.modules.prac.internal.models import AttemptAnswer
 from app.modules.prac.internal.models.attempt import AI_ITEM
-from app.modules.prac.internal.repositories import attempts, mistakes
+from app.modules.prac.internal.repositories import attempts, mistakes, rescoring
+from app.modules.prac.internal.services import notebook_fold
 
 # GAM applies its own repeat window (24 h in rules v1); PRAC hands over a wider span so a rule
 # change up to a week needs no code change here.
@@ -41,13 +43,6 @@ def _context(
     )  # fmt: skip
 
 
-def _read_back(row: AttemptAnswer, entry: MistakeEntry | None) -> gam.NotebookTransition:
-    cleared = (
-        entry is not None and entry.status == "cleared" and entry.cleared_at == row.effective_at
-    )
-    return "cleared" if cleared else "unchanged"
-
-
 async def build(
     session: AsyncSession, row: AttemptAnswer, transition: gam.NotebookTransition,
     time_estimate_s: int | None,
@@ -62,12 +57,14 @@ async def _estimates(session: AsyncSession, ids: Sequence[uuid.UUID]) -> dict[uu
 
 async def for_user(session: AsyncSession, user_id: uuid.UUID) -> list[gam.AnswerRewardContext]:
     rows = await attempts.for_user(session, user_id)
-    entries = {e.question_id: e for e in await mistakes.for_user(session, user_id)}
+    transitions = notebook_fold.fold(
+        rows, await rescoring.latest_for_user(session, user_id)
+    ).transitions
     estimates = await _estimates(session, [r.question_version_id for r in rows])
     by_question: dict[uuid.UUID, list[AttemptAnswer]] = {}
     for row in rows:
         by_question.setdefault(row.question_id, []).append(row)
-    return [_context(row, _read_back(row, entries.get(row.question_id)),
+    return [_context(row, transitions[row.id],
                      estimates.get(row.question_version_id),
                      [(o.id, o.effective_at) for o in by_question[row.question_id]
                       if abs(o.effective_at - row.effective_at) <= NEARBY])

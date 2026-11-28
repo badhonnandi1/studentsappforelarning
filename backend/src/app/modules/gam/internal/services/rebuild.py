@@ -49,6 +49,7 @@ class _Day:
     capped: int = 0
     total: int = 0
     goal: bool = False
+    answers: int = 0
 
 
 async def _day(session: AsyncSession, user: uuid.UUID, on: date, rules: RuleSet) -> _Day:
@@ -56,9 +57,15 @@ async def _day(session: AsyncSession, user: uuid.UUID, on: date, rules: RuleSet)
     return _Day(rules, row.goal_xp if row is not None else rules.daily_goal_default)
 
 
-async def replay(
+@dataclass(frozen=True)
+class Folded:
+    earned: dict[str, int]  # key -> amount
+    days: dict[date, _Day]  # each answer day's count and capped XP (the rebuild audit)
+
+
+async def fold(
     session: AsyncSession, user_id: uuid.UUID, contexts: Sequence[AnswerRewardContext]
-) -> dict[str, int]:
+) -> Folded:
     earned: dict[str, int] = {}
     attempted: dict[uuid.UUID, datetime] = {}  # answers that earned attempt XP
     days: dict[date, _Day] = {}
@@ -70,6 +77,7 @@ async def replay(
         intents, _ = compute_answer_rewards(ctx, rules, repeat=repeat)
         on = ctx.effective_dhaka_date
         day = days.get(on) or days.setdefault(on, await _day(session, user_id, on, rules))
+        day.answers += 1
         allowed = apply_cap(intents, day.capped, day.rules.limits.answer_xp_daily_cap)
         new = [i for i in allowed if i.key not in earned]  # the ledger keeps the first only
         for intent in new:
@@ -82,14 +90,14 @@ async def replay(
             day.goal = True
             earned[reward_keys.daily_goal(on)] = rules.xp.daily_goal
             day.total += rules.xp.daily_goal
-    return earned
+    return Folded(earned, days)
 
 
 async def rebuild_totals(
     session: AsyncSession, user_id: uuid.UUID, contexts: Sequence[AnswerRewardContext],
     now: datetime, *, compare: bool = False,
 ) -> Rebuilt:  # fmt: skip
-    keys = await replay(session, user_id, contexts)
+    keys = (await fold(session, user_id, contexts)).earned
     t = RewardTransaction
     rows = await session.execute(select(t.idempotency_key, t.amount).where(
         t.user_id == user_id, t.reason_code.in_(REASONS)))  # fmt: skip

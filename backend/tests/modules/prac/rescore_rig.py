@@ -32,9 +32,11 @@ CONSUMERS = {"question.corrected": cms_consumer.on_corrected,
 KINDS = (job.KIND, job.NOTIFY_KIND)
 
 
-async def student(session: AsyncSession, bank: Bank) -> tuple[uuid.UUID, uuid.UUID]:
+async def student(
+    session: AsyncSession, bank: Bank, user_id: uuid.UUID | None = None
+) -> tuple[uuid.UUID, uuid.UUID]:
     async with session.begin():
-        user = (await make_user(session)).id
+        user = (await make_user(session, user_id)).id
         row = TrackEnrolment(id=uuid7(), user_id=user, track_id=bank.track_id,
                              syllabus_version_id=bank.version_id, exam_year=NOW.year + 1,
                              version_lang="bn")  # fmt: skip

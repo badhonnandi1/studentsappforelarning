@@ -12,7 +12,10 @@ Other modules import only from here and from ``gam.contracts``.
   savepoint-failure path; PRAC registers the loader at startup (GAM may not import PRAC).
 - ``rebuild_totals(session, user_id, contexts, now, compare=False) -> Rebuilt``: the answer and goal
   keys replayed from the facts PRAC supplies, compared with the ledger; totals reset from it.
-- ``record_correction_reward(session, ctx) -> int``: +3 ``key_correction`` (PRAC rescoring).
+- ``audit_user(session, user_id, contexts, now) -> list[str]``: ledger, totals, days and streak
+  recomputed in memory and compared with the live rows (the rebuild audit and replay gate).
+- ``record_correction_rewards(session, contexts) -> int``: +3 ``key_correction`` per answer, for
+  one user and enrolment (PRAC rescoring).
 - ``record_session_completed(session, ctx) -> SessionReward``: +10 for a session with at least
   5 answers (uncapped), inside PRAC's completion savepoint; ``enqueue_session_reward`` is its
   failure path. ``session_xp`` sums a session's XP by ledger keys; ``answers_xp`` maps
@@ -45,13 +48,14 @@ from app.modules.gam.contracts.rewards import (
 from app.modules.gam.internal.boards import apply as _board_consumer  # noqa: F401  (registers it)
 from app.modules.gam.internal.services import flags as _flag_consumer  # noqa: F401  (registers it)
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
+from app.modules.gam.internal.services.audit import audit_user
 from app.modules.gam.internal.services.rebuild import Rebuilt, rebuild_totals
 from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
 from app.modules.gam.internal.services.repair import register_answer_loader
 from app.modules.gam.internal.services.replay import answer_outcome
 from app.modules.gam.internal.services.session_rewards import (
     answers_xp,
-    record_correction_reward,
+    record_correction_rewards,
     record_session_completed,
     session_xp,
 )
@@ -64,9 +68,9 @@ SCHEMA = "rewards"
 
 __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "CorrectionRewardContext", "GoalView", "NearbyAnswer",
            "NotebookTransition", "Rebuilt", "RewardOutcome", "SessionReward",
-           "SessionRewardContext", "StreakView", "answer_outcome", "answers_xp", "enqueue_repair",
+           "SessionRewardContext", "StreakView", "answer_outcome", "answers_xp", "audit_user", "enqueue_repair",
            "enqueue_session_reward", "get_streak", "get_summary", "job_handlers",
-           "periodic_jobs", "rebuild_totals", "record_answer_rewards", "record_correction_reward",
+           "periodic_jobs", "rebuild_totals", "record_answer_rewards", "record_correction_rewards",
            "record_session_completed", "register_answer_loader", "reward_keys", "routers",
            "session_xp", "summary_small"]  # fmt: skip
 

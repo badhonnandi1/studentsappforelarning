@@ -42,6 +42,7 @@ from app.modules.nfr.internal.services.scheduler import (
     hourly,
     periodic_kinds,
     register_periodic,
+    weekly_dhaka,
 )
 
 CODE = "NFR"
@@ -85,6 +86,7 @@ __all__ = [
     "set_document_status",
     "set_runtime_value",
     "unknown_queues",
+    "weekly_dhaka",
 ]
 
 

@@ -58,11 +58,9 @@ class Scored:
     correct: bool | None  # None: skipped (counts as wrong)
 
 
-async def scored_for_question(
-    session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
-) -> list[Scored]:
-    """In ``effective_at``, ``received_at``, ``id`` order; written answers still waiting for
-    their self-mark are left out (they have no score yet)."""
+def _scored(user_id: uuid.UUID) -> Any:
+    """Answers with their score as projections see it; written answers still waiting for their
+    self-mark are left out (they have no score yet)."""
     a = AttemptAnswer
     latest = (
         select(ScoreAdjustment.new_is_correct)
@@ -76,13 +74,18 @@ async def scored_for_question(
         .correlate(a)
     )
     pending = (a.scoring_source == "self") & (a.flags.op("&")(SELF_MARKED) == 0)
-    stmt = (
-        select(a.id, a.effective_at, a.is_correct, latest, adjusted.scalar_subquery())
-        .where(a.user_id == user_id, a.question_id == question_id, ~pending)
-        .order_by(a.effective_at, a.received_at, a.id)
-    )  # fmt: skip
-    return [Scored(i, at, adj if n else correct)
-            for i, at, correct, adj, n in (await session.execute(stmt)).all()]  # fmt: skip
+    return select(a.question_id, a.id, a.effective_at, a.is_correct, latest,
+                  adjusted.scalar_subquery()).where(a.user_id == user_id, ~pending)  # fmt: skip
+
+
+async def scored_for_question(
+    session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
+) -> list[Scored]:
+    """In ``effective_at``, ``received_at``, ``id`` order."""
+    a = AttemptAnswer
+    stmt = _scored(user_id).where(a.question_id == question_id)
+    rows = await session.execute(stmt.order_by(a.effective_at, a.received_at, a.id))
+    return [Scored(i, at, adj if n else correct) for _, i, at, correct, adj, n in rows.all()]
 
 
 async def last_attempts(

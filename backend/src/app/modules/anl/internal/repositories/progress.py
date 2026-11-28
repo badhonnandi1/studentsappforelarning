@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import date
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Text, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,3 +73,16 @@ async def replace(session: AsyncSession, user_id: uuid.UUID, enrolment_id: uuid.
         await session.execute(insert(TopicProgress).values(topic_rows))
     if day_rows:
         await session.execute(insert(DailyStudy).values(day_rows))
+
+
+async def sample(
+    session: AsyncSession, bucket: int, buckets: int, limit: int
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """The (user, enrolment) pairs with study days whose user hashes to ``bucket`` of
+    ``buckets``: a stable 1% that rotates with the week (the rebuild audit)."""
+    d = DailyStudy
+    user_hash = func.hashtext(func.cast(d.user_id, Text)).op("&")(0x7FFFFFFF)
+    stmt = (select(d.user_id, d.track_enrolment_id).distinct()
+            .where(user_hash % buckets == bucket)
+            .order_by(d.user_id, d.track_enrolment_id).limit(limit))  # fmt: skip
+    return [(u, e) for u, e in (await session.execute(stmt)).all()]

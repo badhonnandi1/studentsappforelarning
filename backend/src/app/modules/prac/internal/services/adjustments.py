@@ -103,12 +103,16 @@ async def apply_adjustments(
                                    for v in changed}):  # fmt: skip
         await anl.apply_rescore(session, user, enrolment,
                                 await anl_facts.facts(session, user, enrolment))  # fmt: skip
+    rewards: dict[tuple[uuid.UUID, uuid.UUID], list[gam.CorrectionRewardContext]] = {}
     for v in changed:
         row = by_id[v["answer_id"]]
         if v["new_is_correct"] is True and not row.flags & RAPID_GUESS:
-            await gam.record_correction_reward(session, gam.CorrectionRewardContext(
-                user_id=row.user_id, track_enrolment_id=row.track_enrolment_id,
-                answer_id=row.id, correction_id=r.correction_id, rescored_at=now))  # fmt: skip
+            rewards.setdefault((row.user_id, row.track_enrolment_id), []).append(
+                gam.CorrectionRewardContext(user_id=row.user_id,
+                    track_enrolment_id=row.track_enrolment_id, answer_id=row.id,
+                    correction_id=r.correction_id, rescored_at=now))  # fmt: skip
+    for pair in sorted(rewards):
+        await gam.record_correction_rewards(session, rewards[pair])
     return Applied(len(changed), frozenset(users))
 
 

@@ -20,7 +20,7 @@ The AI tutor (B4) and exams (B5) are out of scope.
 | 10 | PRAC personal (`b03_06`): bookmarks, folders, notes, error reports | done: mistakes list, folders (50, unique names), bookmarks (seen rule, snippets, keyset), notes on the session payload, error reports via CMS |
 | 11 | CMS-04a practice rescoring (`b03_12`) | done: corrections (resolve + consumer, one per old/new), resumable partition-walking job, adjustments, notebook/ANL recompute both ways, +3 once, no XP taken back, one notice per user, status route |
 | 12 | Telemetry: `POST /v1/events:batch` → Redis stream → S3 | done: `POST /v1/events:batch` (5 types, ≤100, props ≤2 KB flat, 64 KB body, per-event rejects), Redis stream, minute flush to Parquet with acks, reclaim and trim |
-| 13 | Rebuild audit job, replay harness, load scenarios | — |
+| 13 | Rebuild audit job, replay harness, load scenarios | done: weekly 1% audit (ANL + PRAC/GAM sources, details to S3, error log + event), notebook fold (fixed a rebuild +5 loss), 20k replay in the gate (passes), 1M replay behind `REPLAY_MILLION=1` (not run yet), k6 `practice.js` (needs staging, not run), rescoring benchmark 100k in 228 s with save p95 50 ms (local); rescoring runs capped at 25 learners |
 | 14 | `b03_13` permissions, authorisation matrix, OpenAPI snapshot, report | — |
 
 ## Decisions and deviations

@@ -9,7 +9,7 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ids import uuid7
@@ -135,3 +135,45 @@ async def test_downward_correction_keeps_xp_and_resumes_after_a_kill(
     row = await _correction(session, vid)
     assert (row.rescoring_status, row.processed, row.changed, row.affected_users) == (
         "done", 3, 3, 3)  # fmt: skip
+
+
+async def _same_partition(session: AsyncSession, n: int) -> list[uuid.UUID]:
+    """``n`` new user ids whose answers land in one hash partition."""
+    found: dict[int, list[uuid.UUID]] = {}
+    stmt = text("SELECT r FROM generate_series(0, 63) r WHERE satisfies_hash_partition("
+                "'practice.attempt_answers'::regclass, 64, r, CAST(:u AS uuid))")  # fmt: skip
+    async with session.begin():
+        while True:
+            user = uuid7()
+            group = found.setdefault(int(await session.scalar(stmt, {"u": user}) or 0), [])
+            group.append(user)
+            if len(group) == n:
+                return group
+
+
+async def test_a_run_takes_at_most_users_learners(
+    session: AsyncSession, bank: Bank, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, vid = await live(session, bank)
+    for _ in range(4):
+        await live(session, bank)
+    users = await _same_partition(session, 3)
+    for user_id in users:
+        user, enrolment = await student(session, bank, user_id)
+        await answer(session, await chapter(session, bank, user, enrolment), body(vid, "kha"),
+                     user=user)  # fmt: skip
+    monkeypatch.setattr(job, "USERS", 1)
+    seen: list[int] = []
+    real = adjustments.apply_adjustments
+
+    async def counted(s: AsyncSession, r: Any, rows: list[Any], now: Any) -> Any:
+        seen.append(len({row.user_id for row in rows}))
+        return await real(s, r, rows, now)
+
+    monkeypatch.setattr(job, "apply_adjustments", counted)
+    await successor(session, vid, KHA)
+    await run(session)
+    assert seen == [1, 1, 1]
+    assert {await xp(session, u, "key_correction") for u in users} == {3}
+    row = await _correction(session, vid)
+    assert (row.rescoring_status, row.processed, row.changed) == ("done", 3, 3)

@@ -28,6 +28,22 @@ def daily_dhaka(at: time, prefix: str) -> Callable[[datetime], tuple[str, dateti
     return slot
 
 
+def weekly_dhaka(
+    weekday: int, at: time, prefix: str
+) -> Callable[[datetime], tuple[str, datetime, datetime]]:
+    """Once a week on ``weekday`` (Monday 0) at ``at`` Dhaka time; the slot is the week that
+    started on the last such day."""
+
+    def slot(now: datetime) -> tuple[str, datetime, datetime]:
+        today = now.astimezone(DHAKA).date()
+        start = datetime.combine(today - timedelta(days=(today.weekday() - weekday) % 7), at, DHAKA)
+        if start > now:
+            start -= timedelta(days=7)
+        return f"{prefix}:{start.date().isoformat()}", start, start + timedelta(days=7)
+
+    return slot
+
+
 def hourly(prefix: str) -> Callable[[datetime], tuple[str, datetime, datetime]]:
     def slot(now: datetime) -> tuple[str, datetime, datetime]:
         start = now.replace(minute=0, second=0, microsecond=0)

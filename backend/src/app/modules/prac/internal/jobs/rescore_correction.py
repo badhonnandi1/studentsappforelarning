@@ -3,7 +3,9 @@
 The ``prac.rescoring`` consumer of ``correction.created`` enqueues the first run. Each run:
 
 - takes the next batch of up to 1,000 practice answers to the old version from the cursor's
-  partition (empty partitions are skipped in the same run);
+  partition (empty partitions are skipped in the same run), cut to its first 25 learners: the
+  run locks their notebook, ANL and GAM rows until it commits, and an answer save of theirs
+  must not wait past its 2 s timeout;
 - applies it (``apply_adjustments``) in the job's transaction;
 - emits ``rescoring.progress`` with cumulative counts;
 - enqueues the next run with the advanced cursor in the payload.
@@ -40,6 +42,7 @@ KIND = "prac.rescore_correction"
 NOTIFY_KIND = "prac.rescore_notify"
 QUEUE = "rescoring"
 BATCH = 1000
+USERS = 25  # learners per run: their rows stay locked until the run commits
 CONSUMER = "prac.rescoring"
 
 
@@ -79,6 +82,16 @@ async def _emit(session: AsyncSession, event_type: str, body: Any, now: datetime
         payload=body.model_dump(mode="json"), now=now))  # fmt: skip
 
 
+def _first_users(rows: list[Any], limit: int) -> list[Any]:
+    """The rows of the first ``limit`` users (rows come in ``user_id`` order)."""
+    users: set[uuid.UUID] = set()
+    for n, row in enumerate(rows):
+        users.add(row.user_id)
+        if len(users) > limit:
+            return rows[:n]
+    return rows
+
+
 async def handle(ctx: JobContext, payload: dict[str, Any]) -> None:
     session, p = ctx.session, dict(payload)
     r = await _rescore(session, p)
@@ -92,11 +105,12 @@ async def handle(ctx: JobContext, payload: dict[str, Any]) -> None:
             break
         part, after = part + 1, None
     if rows:
+        fetched, rows = len(rows), _first_users(rows, USERS)
         applied = await apply_adjustments(session, r, rows, ctx.now)
         p["processed"] += len(rows)
         p["changed"] += applied.changed
         after = (rows[-1].user_id, rows[-1].id)
-        if len(rows) < BATCH:
+        if fetched < BATCH and len(rows) == fetched:
             part, after = part + 1, None
     p["partition"], p["after"] = part, None if after is None else [str(after[0]), str(after[1])]
     if part < repo.MODULUS:

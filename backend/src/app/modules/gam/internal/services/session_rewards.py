@@ -1,7 +1,7 @@
 """``record_session_completed`` (07 §B.4, §C.6; v2 §5.2): +10 ``session_completed`` when a
 practice session completes with at least ``session_min_answers`` answers.
-``record_correction_reward``: +3 ``key_correction`` for an answer a key correction made
-correct (v2 §5.5).
+``record_correction_rewards``: +3 ``key_correction`` for each answer a key correction made
+correct (v2 §5.5), one user and enrolment at a time.
 
 - The reward is outside the answer cap (case 15: the cap reached, then the session XP still
   lands). It adds to the day's XP, so it can reach the daily goal.
@@ -17,7 +17,7 @@ correct (v2 §5.5).
 from __future__ import annotations
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -62,19 +62,31 @@ async def record_session_completed(
                          goal_view(day, on))  # fmt: skip
 
 
-async def record_correction_reward(session: AsyncSession, ctx: CorrectionRewardContext) -> int:
-    """The XP newly granted (0 on a repeat): the key makes the +3 once per answer and
-    correction."""
-    at, on = ctx.rescored_at, dhaka_date(ctx.rescored_at)
+async def record_correction_rewards(
+    session: AsyncSession, contexts: Sequence[CorrectionRewardContext]
+) -> int:
+    """The XP newly granted (0 on a repeat): +3 per answer, keyed once per answer and
+    correction. The contexts share one user, enrolment and rescoring time, so the user's
+    totals and day are locked and credited once for all of them."""
+    if not contexts:
+        return 0
+    first = contexts[0]
+    if any(
+        (c.user_id, c.track_enrolment_id, c.rescored_at)
+        != (first.user_id, first.track_enrolment_id, first.rescored_at)
+        for c in contexts
+    ):
+        raise ValueError("correction rewards are recorded per user, enrolment and time")  # fmt: skip
+    at, on = first.rescored_at, dhaka_date(first.rescored_at)
     rules = await rules_for(session, at)
-    totals = await repo.totals_for_update(session, ctx.user_id, rules.daily_goal_default)
-    day = await repo.day_for_update(session, ctx.user_id, on, goal_on(totals, on), rules.version)
-    intent = RewardIntent("key_correction", rules.xp.key_correction,
-                          reward_keys.key_correction(ctx.answer_id, ctx.correction_id),
-                          "answer", ctx.answer_id)  # fmt: skip
-    new = await write(session, ctx.user_id, ctx.track_enrolment_id, [intent], on=on,
+    totals = await repo.totals_for_update(session, first.user_id, rules.daily_goal_default)
+    day = await repo.day_for_update(session, first.user_id, on, goal_on(totals, on), rules.version)
+    intents = [RewardIntent("key_correction", rules.xp.key_correction,
+                            reward_keys.key_correction(c.answer_id, c.correction_id),
+                            "answer", c.answer_id) for c in contexts]  # fmt: skip
+    new = await write(session, first.user_id, first.track_enrolment_id, intents, on=on,
                       recorded_at=at, rule_version=rules.version)  # fmt: skip
-    rows, _ = await credit(session, ctx.user_id, ctx.track_enrolment_id, day, totals, new,
+    rows, _ = await credit(session, first.user_id, first.track_enrolment_id, day, totals, new,
                            on=on, at=at, rules=rules)  # fmt: skip
     return sum(r.amount for r in rows)
 
