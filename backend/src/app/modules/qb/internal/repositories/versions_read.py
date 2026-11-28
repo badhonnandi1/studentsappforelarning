@@ -53,6 +53,26 @@ async def subparts(
     return parts, list((await session.scalars(rubric.order_by(RubricPoint.ordinal))).all())
 
 
+def primary_node(question_id: Any) -> Any:
+    """The question's primary node (or, failing that, its first mapped node)."""
+    return (
+        select(QuestionNodeMap.node_id)
+        .where(QuestionNodeMap.question_id == question_id)
+        .order_by(QuestionNodeMap.is_primary.desc(), QuestionNodeMap.node_id)
+        .limit(1)
+        .scalar_subquery()
+    )
+
+
+async def primary_nodes(
+    session: AsyncSession, question_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    if not question_ids:
+        return {}
+    stmt = select(Question.id, primary_node(Question.id)).where(Question.id.in_(question_ids))
+    return {q: n for q, n in (await session.execute(stmt)).all() if n is not None}
+
+
 async def selectable(
     session: AsyncSession, f: SelectableFilter, node_ids: Sequence[uuid.UUID] | None
 ) -> Sequence[Any]:
@@ -60,7 +80,8 @@ async def selectable(
     stmt = (
         select(
             QV.id.label("question_version_id"), QV.question_id, Question.type,
-            Question.family_id, QV.marks, QV.difficulty_author, QV.source_kind,
+            Question.family_id, QV.marks, QV.difficulty_author, QV.bloom_level,
+            primary_node(QV.question_id).label("primary_node_id"), QV.source_kind,
             QV.source_board, QV.source_year,
         )
         .join(Question, Question.id == QV.question_id)
@@ -80,7 +101,8 @@ async def selectable(
         ))  # fmt: skip
     for column, value in (
         (QV.source_kind, f.source_kind), (QV.source_board, f.source_board),
-        (QV.source_year, f.source_year),
+        (QV.source_year, f.source_year), (QV.source["unit"].astext, f.source_unit),
+        (QV.source["exam_name"].astext, f.source_exam_name),
     ):  # fmt: skip
         if value is not None:
             stmt = stmt.where(column == value)
@@ -89,6 +111,8 @@ async def selectable(
     ):  # fmt: skip
         if values:
             stmt = stmt.where(column.in_(values))
+    if f.question_ids:
+        stmt = stmt.where(QV.question_id.in_(f.question_ids))
     if f.exclude_ids:
         stmt = stmt.where(QV.id.not_in(f.exclude_ids))
     return (await session.execute(stmt.order_by(QV.id).limit(f.limit))).all()

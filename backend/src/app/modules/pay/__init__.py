@@ -16,8 +16,10 @@ from app.modules.pay.contracts.access import (
 )
 from app.modules.pay.internal.services.access import (
     AccessSummary,
+    allowed_nodes,
     check_entitlement,
     get_access_summary,
+    offers_for_track,
 )
 from app.modules.pay.internal.services.access import invalidate as invalidate_access
 from app.modules.pay.internal.services.grants import grant, revoke, shorten
@@ -41,11 +43,13 @@ __all__ = [
     "QuotaFeature",
     "QuotaStatus",
     "Recounter",
+    "allowed_nodes",
     "check_entitlement",
     "consume_quota",
     "get_access_summary",
     "grant",
     "invalidate_access",
+    "offers_for_track",
     "quota_status",
     "refund_quota",
     "register_recounter",

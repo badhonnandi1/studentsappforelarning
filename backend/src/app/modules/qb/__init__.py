@@ -17,6 +17,8 @@ call runs in the caller's session and transaction.
   in step; ``reindex_question`` runs it inline.
 - **Admin list and bulk (CMS):** ``list_questions``, ``question_rows``, ``set_node_map`` and
   ``edit_metadata``.
+- **Learner reads (PRAC):** ``get_paper`` (with items), ``get_concept_note``,
+  ``concept_note_for`` (a topic's concept card) and ``get_primary_nodes``.
 - **Media:** ``prepare_media`` (check an upload, copy it to the content bucket),
   ``attach_media``, ``media_of`` and ``media_url`` (a 10-minute signed GET). Publishing checks
   the ``media:{id}`` references and the Bangla alt text.
@@ -35,6 +37,7 @@ from app.modules.qb.contracts.imports import (
     ImportRowView,
     ParsedRow,
 )
+from app.modules.qb.contracts.learner import ConceptNoteDTO, PaperDTO, PaperItemDTO
 from app.modules.qb.contracts.listing import ListFilter, QuestionRow
 from app.modules.qb.contracts.media import MediaView, PreparedMedia
 from app.modules.qb.contracts.question_types import (
@@ -69,6 +72,12 @@ from app.modules.qb.internal.services.imports import (
     update_import,
 )
 from app.modules.qb.internal.services.key_compare import keys_equal
+from app.modules.qb.internal.services.learner_read import (
+    concept_note_for,
+    get_concept_note,
+    get_paper,
+    get_primary_nodes,
+)
 from app.modules.qb.internal.services.listing import list_questions, question_rows
 from app.modules.qb.internal.services.media import (
     attach_media,
@@ -106,12 +115,15 @@ __all__ = [
     "WRITTEN_TYPES",
     "AnswerKey",
     "Candidate",
+    "ConceptNoteDTO",
     "CreatedVersion",
     "ImportDefaults",
     "ImportJobView",
     "ImportRowView",
     "ListFilter",
     "MediaView",
+    "PaperDTO",
+    "PaperItemDTO",
     "ParsedRow",
     "PreparedMedia",
     "QuestionIn",
@@ -129,10 +141,14 @@ __all__ = [
     "attach_media",
     "check_question",
     "check_submittable",
+    "concept_note_for",
     "create_import",
     "create_question",
     "edit_metadata",
     "forget_versions",
+    "get_concept_note",
+    "get_paper",
+    "get_primary_nodes",
     "get_selectable_versions",
     "get_versions",
     "import_counts",

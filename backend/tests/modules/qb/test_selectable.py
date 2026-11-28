@@ -100,3 +100,21 @@ async def test_tenant_and_exclusions(session: AsyncSession, author: uuid.UUID, t
     assert await _pick(session, tenant_id=other) == [platform]
     assert await _pick(session, tenant_id=tenant, exclude_ids=(platform,)) == [own]
     assert await _pick(session, tenant_id=tenant, limit=1) == [platform]
+
+
+async def test_candidates_carry_bloom_and_primary_node_and_filter_by_unit_and_ids(
+    session: AsyncSession, author: uuid.UUID, tree: Tree
+) -> None:
+    unit_a = await _live(session, author, tree, version=version(
+        bloom_level="application", source={"kind": "admission", "unit": "ka", "exam_name": "DU"}))  # fmt: skip
+    other = await _live(session, author, tree)
+    async with session.begin():
+        found = await qb.get_selectable_versions(session, qb.SelectableFilter(source_unit="ka"))
+        (row,) = found
+        by_id = await qb.get_selectable_versions(session, qb.SelectableFilter(
+            question_ids=(row.question_id,)))  # fmt: skip
+    assert (row.question_version_id, row.bloom_level, row.primary_node_id) == (
+        unit_a, "application", tree.chapter)  # fmt: skip
+    assert [c.question_version_id for c in by_id] == [unit_a]
+    assert await _pick(session, source_exam_name="DU") == [unit_a]
+    assert other not in await _pick(session, source_unit="ka")

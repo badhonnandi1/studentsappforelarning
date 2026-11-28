@@ -346,6 +346,25 @@
         "title": "ClientConfigOut",
         "type": "object"
       },
+      "ConceptCard": {
+        "properties": {
+          "note_id": {
+            "format": "uuid",
+            "title": "Note Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_id",
+          "title"
+        ],
+        "title": "ConceptCard",
+        "type": "object"
+      },
       "ConsentDocumentOut": {
         "properties": {
           "body_markdown": {
@@ -482,6 +501,96 @@
           "body"
         ],
         "title": "ContentIn",
+        "type": "object"
+      },
+      "CustomFilters": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "difficulty": {
+            "items": {
+              "maximum": 5.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 5,
+            "title": "Difficulty",
+            "type": "array"
+          },
+          "negative_marking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NegativeMarking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time_limit_s": {
+            "anyOf": [
+              {
+                "maximum": 14400.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit S"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "mcq_single",
+                "mcq_multi_statement",
+                "mcq_stimulus",
+                "cq",
+                "short",
+                "essay",
+                "fill_in",
+                "true_false",
+                "matching",
+                "numeric"
+              ],
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "node_ids",
+          "count"
+        ],
+        "title": "CustomFilters",
         "type": "object"
       },
       "DeletionOut": {
@@ -1601,6 +1710,52 @@
         "title": "MediaIn",
         "type": "object"
       },
+      "MediaOut": {
+        "properties": {
+          "alt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "media_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Ref"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "MediaOut",
+        "type": "object"
+      },
       "MinAppVersion": {
         "properties": {
           "android": {
@@ -1643,6 +1798,25 @@
           "pending_signup_token"
         ],
         "title": "NeedsProfileOut",
+        "type": "object"
+      },
+      "NegativeMarking": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "per_wrong": {
+            "default": 0.25,
+            "title": "Per Wrong",
+            "type": "number"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "NegativeMarking",
         "type": "object"
       },
       "NewVersionIn": {
@@ -2228,6 +2402,24 @@
         "title": "OptionIn",
         "type": "object"
       },
+      "OptionOut": {
+        "properties": {
+          "html": {
+            "title": "Html",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "html"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
       "OtpSendIn": {
         "additionalProperties": false,
         "properties": {
@@ -2404,7 +2596,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/SessionOut"
+              "$ref": "#/components/schemas/app__modules__auth__internal__schemas__me__SessionOut"
             },
             "title": "Items",
             "type": "array"
@@ -3607,6 +3799,78 @@
         "title": "QuestionIn",
         "type": "object"
       },
+      "QuestionPayload": {
+        "description": "Never carries an answer key: keys and explanations arrive with the answer result.",
+        "properties": {
+          "body_html": {
+            "title": "Body Html",
+            "type": "string"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "marks": {
+            "title": "Marks",
+            "type": "string"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaOut"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "question_version_id": {
+            "format": "uuid",
+            "title": "Question Version Id",
+            "type": "string"
+          },
+          "subparts": {
+            "items": {
+              "$ref": "#/components/schemas/SubpartOut"
+            },
+            "title": "Subparts",
+            "type": "array"
+          },
+          "time_estimate_s": {
+            "title": "Time Estimate S",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "question_version_id",
+          "question_id",
+          "type",
+          "lang",
+          "body_html",
+          "marks",
+          "time_estimate_s"
+        ],
+        "title": "QuestionPayload",
+        "type": "object"
+      },
       "QuotaFeature": {
         "description": "Metered features. B3 consumes ``questions``; AI (B4) and live exams (B5) use the rest.",
         "enum": [
@@ -4315,66 +4579,6 @@
         "title": "SecondFactorOut",
         "type": "object"
       },
-      "SessionOut": {
-        "properties": {
-          "app_version": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "App Version"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "current": {
-            "title": "Current",
-            "type": "boolean"
-          },
-          "last_seen_at": {
-            "format": "date-time",
-            "title": "Last Seen At",
-            "type": "string"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
-          },
-          "platform": {
-            "title": "Platform",
-            "type": "string"
-          },
-          "session_id": {
-            "format": "uuid",
-            "title": "Session Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "session_id",
-          "platform",
-          "app_version",
-          "model",
-          "created_at",
-          "last_seen_at",
-          "current"
-        ],
-        "title": "SessionOut",
-        "type": "object"
-      },
       "SignInOut": {
         "properties": {
           "access_expires_at": {
@@ -4512,6 +4716,81 @@
         "title": "SocialSignInIn",
         "type": "object"
       },
+      "SourceFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "exam_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Name"
+          },
+          "kind": {
+            "enum": [
+              "board",
+              "admission",
+              "job",
+              "school",
+              "textbook_exercise",
+              "model_test",
+              "original"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SourceFilter",
+        "type": "object"
+      },
       "SourceIn": {
         "additionalProperties": false,
         "properties": {
@@ -4627,6 +4906,126 @@
           }
         },
         "title": "SourceIn",
+        "type": "object"
+      },
+      "StartSessionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "client_session_id": {
+            "format": "uuid",
+            "title": "Client Session Id",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "enrolment_id": {
+            "format": "uuid",
+            "title": "Enrolment Id",
+            "type": "string"
+          },
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomFilters"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "lesson",
+              "custom",
+              "chapter",
+              "textbook",
+              "past_paper",
+              "mistakes",
+              "weak_topic",
+              "similar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lite": {
+            "default": false,
+            "title": "Lite",
+            "type": "boolean"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "learn",
+                  "test"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Id"
+          },
+          "question_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Ids"
+          }
+        },
+        "required": [
+          "client_session_id",
+          "enrolment_id",
+          "kind"
+        ],
+        "title": "StartSessionIn",
         "type": "object"
       },
       "StepUpIn": {
@@ -4832,6 +5231,40 @@
           "prompt_bn"
         ],
         "title": "SubpartIn",
+        "type": "object"
+      },
+      "SubpartOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "marks": {
+            "title": "Marks",
+            "type": "string"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "ordinal",
+          "marks",
+          "prompt"
+        ],
+        "title": "SubpartOut",
         "type": "object"
       },
       "TermIn": {
@@ -5598,6 +6031,147 @@
           "items"
         ],
         "title": "VersionsOut",
+        "type": "object"
+      },
+      "app__modules__auth__internal__schemas__me__SessionOut": {
+        "properties": {
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "platform",
+          "app_version",
+          "model",
+          "created_at",
+          "last_seen_at",
+          "current"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "app__modules__prac__internal__schemas__sessions__SessionOut": {
+        "properties": {
+          "answers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "concept_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConceptCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionPayload"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "learn",
+              "test"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "negative_marking": {
+            "default": "0",
+            "title": "Negative Marking",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "time_limit_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit S"
+          }
+        },
+        "required": [
+          "session_id",
+          "mode",
+          "kind",
+          "status",
+          "items",
+          "started_at"
+        ],
+        "title": "SessionOut",
         "type": "object"
       },
       "app__modules__qb__contracts__authoring__VersionIn": {
@@ -10486,6 +11060,192 @@
         "summary": "Node",
         "tags": [
           "curriculum"
+        ]
+      }
+    },
+    "/v1/practice/sessions": {
+      "post": {
+        "operationId": "start_session_v1_practice_sessions_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lite",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lite"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-lite-mode",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Lite-Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__prac__internal__schemas__sessions__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/practice/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_view_v1_practice_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lite",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lite"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-lite-mode",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Lite-Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__prac__internal__schemas__sessions__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session View",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/practice/sessions/{session_id}:abandon": {
+      "post": {
+        "operationId": "abandon_session_v1_practice_sessions__session_id__abandon_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abandon Session",
+        "tags": [
+          "practice"
         ]
       }
     },

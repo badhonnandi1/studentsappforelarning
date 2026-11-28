@@ -150,3 +150,9 @@ async def get_active_enrolments(
     return [
         EnrolmentDTO.model_validate(row) for row in await repo.active_for_user(session, user_id)
     ]
+
+
+async def get_enrolment(session: AsyncSession, enrolment_id: uuid.UUID) -> EnrolmentDTO | None:
+    """Public API: one enrolment in any status (callers check the owner and ``status``)."""
+    row = await session.get(TrackEnrolment, enrolment_id)
+    return None if row is None else EnrolmentDTO.model_validate(row)

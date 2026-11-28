@@ -30,9 +30,12 @@ class SelectableFilter(BaseModel):
     source_kind: str | None = None
     source_board: str | None = None
     source_year: int | None = None
+    source_unit: str | None = None
+    source_exam_name: str | None = None
     tenant_id: uuid.UUID | None = None
     lang: Literal["bn", "en"] | None = None
     exclude_ids: tuple[uuid.UUID, ...] = ()
+    question_ids: tuple[uuid.UUID, ...] = ()
     limit: int = Field(default=1_000, ge=1, le=MAX_CANDIDATES)
 
 
@@ -45,6 +48,8 @@ class Candidate(BaseModel):
     family_id: uuid.UUID | None
     marks: Decimal
     difficulty_author: int | None
+    bloom_level: str | None
+    primary_node_id: uuid.UUID | None
     source_kind: str | None
     source_board: str | None
     source_year: int | None

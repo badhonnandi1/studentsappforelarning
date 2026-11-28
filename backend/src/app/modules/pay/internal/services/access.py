@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 from typing import Any, Final, Literal
 
@@ -129,6 +130,37 @@ async def _decide(
         return True, False
     version = await tax.get_syllabus_version(session, node.syllabus_version_id)
     return version is not None and summary.covers("track", version.track_id), False
+
+
+async def allowed_nodes(
+    session: AsyncSession, user_id: uuid.UUID, node_ids: Collection[uuid.UUID], now: datetime
+) -> set[uuid.UUID]:
+    """The nodes in ``node_ids`` the user may practise: the batch form of a node check."""
+    wanted = set(node_ids)
+    if not wanted:
+        return set()
+    summary = await get_access_summary(session, user_id, now)
+    found = await tax.get_nodes(session, list(wanted))
+    chains = await tax.get_ancestors(session, [n.id for n in found])
+    tracks: dict[uuid.UUID, uuid.UUID | None] = {}
+    for vid in {n.syllabus_version_id for n in found}:
+        version = await tax.get_syllabus_version(session, vid)
+        tracks[vid] = None if version is None else version.track_id
+    out = set()
+    for node in found:
+        chain = [*chains.get(node.id, []), node]
+        track = tracks[node.syllabus_version_id]
+        if (any(n.is_free for n in chain) or summary.covers("node", *(n.id for n in chain))
+                or summary.covers("syllabus_version", node.syllabus_version_id)
+                or (track is not None and summary.covers("track", track))):  # fmt: skip
+            out.add(node.id)
+    return out
+
+
+async def offers_for_track(session: AsyncSession, track_id: uuid.UUID) -> list[uuid.UUID]:
+    """Active products that open content in the track: ``details.upgrade`` on a 403."""
+    return [p.id for p in await catalogue.list_products(session, track_id=track_id,
+                                                        active_only=True)]  # fmt: skip
 
 
 @nfr.consumer(CONSUMER, [ENTITLEMENT_CHANGED])
