@@ -61,3 +61,40 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
 - **In step 6 with the wiring:** the v2 §5.5 worked example, the 20 clock cases, the
   savepoint-failure repair and the reward-key paths contract test. All need the answer
   transaction.
+
+## Step 6: the answer transaction
+
+- **Order inside the transaction:** insert → notebook → `anl.record_answer` → GAM savepoint →
+  repeat flag → `answer.recorded`, as 07 §C.4. `SET LOCAL statement_timeout = '2s'` opens it.
+  The new steps live in `prac/internal/services/answer_effects.py`, so `answer_save.py` stays
+  under 200 lines.
+- **Savepoint failure:** `begin_nested()` around `gam.record_answer_rewards`. On any
+  exception the savepoint rolls back, the error is logged (`reward_savepoint_failed`), and
+  `gam.repair_from_answer` is enqueued in the same transaction (queue `gam`, dedupe
+  `repair:{user}:{answer}`). The answer returns `reward_pending: true` with no streak or goal.
+- **Repair without a GAM → PRAC edge:** 07's file plan has the repair job call PRAC's
+  `get_answer_context`, but PRAC already calls GAM and module edges may not cycle. PRAC
+  therefore registers `reward_context.load` with `gam.register_answer_loader` in its startup
+  hook (the PAY recounter pattern). The loader reads the notebook transition back (`cleared`
+  when this answer's time is the entry's `cleared_at`). `get_answer_context` for AI comes in
+  B4.
+- **Repair runs once per failure:** a retried repair job awards nothing new, by ledger keys.
+  It could still count the day's `answers_count` twice if it ran twice, so the dedupe key keeps
+  one job per answer.
+- **Nearby answers:** PRAC hands GAM the user's answers to the same question within 7 days
+  either side. GAM applies the rule's 24 h window, so a rule change up to a week needs no PRAC
+  change.
+- **Repeat flag:** when GAM reports `repeat_suppressed`, PRAC sets that bit on the answer row
+  in the same transaction. `rapid_guess` was already set by PRAC at insert.
+- **Learn result:**
+  - `xp_awarded` is what the answer earned, including a +10 goal it reached.
+  - `streak` is `{length, longest, freezes_held, today_counted}` and `goal` is
+    `{dhaka_date, xp, goal_xp, reached}`; 14 lists only the field names.
+  - A replay reads the attempt and correct XP back by ledger keys. The cleared +5 is keyed by
+    question, so a replay leaves it out.
+- **`answer.recorded`:**
+  - It has v2 §3.3's payload. `topic_node_ids` is the primary node, then its ancestors, with
+    the root last.
+  - `occurred_at` is the effective time and `recorded_at` is the receipt.
+  - `marks_awarded` is a decimal string.
+- **ANL session count:** `new_session` is true for the first stored answer of its session.

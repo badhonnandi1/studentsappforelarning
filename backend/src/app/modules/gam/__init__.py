@@ -6,6 +6,10 @@ Other modules import only from here and from ``gam.contracts``.
   wires it in step 6), exactly once per new answer.
 - ``get_streak(session, user_id, now)``: the streak as shown (today counts, pending days
   settled in memory).
+- ``answer_outcome(session, user_id, answer_id, on, now)``: what a replayed
+  answer shows (its XP by ledger keys, the streak, that day's goal).
+- ``enqueue_repair(session, user_id, answer_id, now)`` and ``register_answer_loader(fn)``: the
+  savepoint-failure path; PRAC registers the loader at startup (GAM may not import PRAC).
 - ``reward_keys``: the only builder of ledger idempotency keys.
 """
 
@@ -23,14 +27,19 @@ from app.modules.gam.contracts.rewards import (
     StreakView,
 )
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
+from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
+from app.modules.gam.internal.services.repair import register_answer_loader
+from app.modules.gam.internal.services.replay import answer_outcome
 from app.modules.gam.internal.services.summary import get_streak
 
 CODE = "GAM"
 SCHEMA = "rewards"
 
 __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
-           "NotebookTransition", "RewardOutcome", "StreakView", "get_streak", "job_handlers",
-           "periodic_jobs", "record_answer_rewards", "reward_keys", "routers"]  # fmt: skip
+           "NotebookTransition", "RewardOutcome", "StreakView", "answer_outcome",
+           "enqueue_repair", "get_streak", "job_handlers", "periodic_jobs",
+           "record_answer_rewards", "register_answer_loader", "reward_keys",
+           "routers"]  # fmt: skip
 
 
 def routers() -> list[Any]:
@@ -40,9 +49,9 @@ def routers() -> list[Any]:
 
 
 def job_handlers() -> dict[str, Any]:
-    from app.modules.gam.internal.services import settle_job
+    from app.modules.gam.internal.services import repair, settle_job
 
-    return {settle_job.KIND: settle_job.handle}
+    return {settle_job.KIND: settle_job.handle, repair.KIND: repair.handle}
 
 
 def periodic_jobs() -> list[Any]:

@@ -85,9 +85,12 @@ async def test_answer_route_new_replay_and_key_check(
     url = f"/v1/practice/sessions/{out['session_id']}/answers"
     first = await api.post(url, json=answer, headers={**me, "Idempotency-Key": answer["answer_id"]})
     assert first.status_code == 201, first.text
-    assert (first.json()["is_correct"], first.json()["xp_awarded"]) == (True, 0)
+    got = first.json()
+    assert (got["is_correct"], got["xp_awarded"], got["reward_pending"]) == (True, 5, False)
+    assert (got["streak"]["length"], got["goal"]["xp"]) == (0, 5)
     again = await api.post(url, json=answer, headers=me)
     assert (again.status_code, again.json()["duplicate"]) == (200, True)
+    assert again.json()["xp_awarded"] == 5
     wrong_key = await api.post(url, json={**answer, "answer_id": str(uuid7())},
                                headers={**me, "Idempotency-Key": str(uuid7())})  # fmt: skip
     assert wrong_key.json()["error"]["code"] == "idempotency_mismatch"

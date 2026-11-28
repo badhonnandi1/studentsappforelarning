@@ -2,7 +2,9 @@
 
 Other modules import only from here. Build 3 step 2 adds sessions: start (eight kinds, one
 ``NextQuestionPolicy``), read and abandon. Step 3 adds answers (idempotent save, effective
-time, the Mistake Notebook) and registers the QUESTIONS quota recount with PAY.
+time, the Mistake Notebook) and registers the QUESTIONS quota recount with PAY. Step 6 wires
+ANL, GAM (in a savepoint) and the ``answer.recorded`` event into the answer transaction and
+registers the reward-context loader for ``gam.repair_from_answer``.
 """
 
 from __future__ import annotations
@@ -14,11 +16,14 @@ SCHEMA = "practice"
 
 
 def startup() -> None:
-    """Hooks other modules call back into: the PAY quota recount. Idempotent."""
-    from app.modules import pay
+    """Hooks other modules call back into: the PAY quota recount and the GAM reward repair.
+    Idempotent."""
+    from app.modules import gam, pay
+    from app.modules.prac.internal.services import reward_context
     from app.modules.prac.internal.services.history import answers_between
 
     pay.register_recounter(pay.QuotaFeature.QUESTIONS, answers_between)
+    gam.register_answer_loader(reward_context.load)
 
 
 def routers() -> list[Any]:
