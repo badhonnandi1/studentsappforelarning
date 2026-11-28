@@ -279,3 +279,36 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - District or institution without that profile field is 422 `profile_incomplete`.
   - A closed period reads the snapshot. Its institution and friends boards are empty.
   - Equal XP keeps the sorted-set order.
+- **Boards per reward:** 07 §C.3 says "9–12 boards per reward". That count includes friends;
+  friends are computed at read, so this build writes at most 9 (3 periods × national,
+  district, institution), and 3 when the profile has neither district nor institution.
+
+### Step 8 (part 2): friends
+
+- **Code:** 8 symbols from `23456789A-HJ-NP-Z` (01's CHECK), from `secrets`. It is issued on
+  the first `GET /v1/friends/code`, as 01's "created lazily" says. A code collision retries.
+  `qr_payload` is `app://friends/add?code={code}`, using the `app://` deep-link scheme from 01
+  `notifications.deep_link`.
+- **Rotation:** `POST /v1/friends/code:rotate` (T-write) returns the new code, and the old one
+  stops working. 14 has no rotation route, but 01 says the code is "rotated on request" and
+  07's test list rotates it, so I added this one route.
+- **Add (`POST /v1/friends {code}`):**
+  - The code is trimmed and upper-cased. A malformed or unknown code is 404
+    `friend_code_not_found`. The owner's own code is 422 `self_friend`. A live link is 409
+    `already_friends`.
+  - 200 live friends on either side is 409 `friend_limit`. 07 gives the cap but no code.
+  - The pair is stored once (`user_a_id < user_b_id`). A removed link is revived with a new
+    `since`.
+  - Both users' advisory locks are taken in a fixed order, so the cap holds under
+    concurrent adds.
+  - `Idempotency-Key` is optional (14: O). A replay returns the stored 201.
+- **Daily cap:** every add attempt, failed or not, increments the Redis counter
+  `gam:friend_adds:{user_id}:{yyyymmdd}` for the Dhaka day (01: "failures are counted"). The
+  21st attempt is 429 `friend_add_limit`, with `Retry-After` set to Dhaka midnight. The user
+  id is not PII, so the key is not hashed.
+- **Remove:** `DELETE /v1/friends/{user_id}` sets `removed_at` and is always 204. Removing
+  someone who is not a friend changes nothing, and the response does not reveal whether a
+  link existed.
+- **List:** `GET /v1/friends` returns `{items: [{user_id, first_name, institution_name,
+  since}]}`, newest link first, through `auth.get_board_profiles`. The institution name
+  follows `Accept-Language`.

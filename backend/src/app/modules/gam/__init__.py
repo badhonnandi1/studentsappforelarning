@@ -66,9 +66,9 @@ __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
 
 
 def routers() -> list[Any]:
-    from app.modules.gam.internal.routes import boards, rewards
+    from app.modules.gam.internal.routes import boards, friends, rewards
 
-    return [rewards.router, boards.router]
+    return [rewards.router, boards.router, friends.router]
 
 
 def job_handlers() -> dict[str, Any]:
