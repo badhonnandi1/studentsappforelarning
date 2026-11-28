@@ -89,9 +89,12 @@ def all_periodic_jobs() -> list[Any]:
 
 
 def all_job_handlers() -> dict[str, Any]:
+    """Every module is imported first: consumers register at import, and NFR (listed first)
+    turns the registered consumers into job handlers."""
     handlers: dict[str, Any] = {}
-    for module in MODULES:
-        fn = getattr(load(module), "job_handlers", None)
+    loaded = [load(module) for module in MODULES]
+    for package in loaded:
+        fn = getattr(package, "job_handlers", None)
         if fn is None:
             continue
         for kind, handler in fn().items():

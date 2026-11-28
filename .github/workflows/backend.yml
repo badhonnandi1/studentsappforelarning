@@ -70,6 +70,11 @@ jobs:
         run: |
           PGPASSWORD=app_migrator psql -h 127.0.0.1 -U app_migrator -d studyplatform_test \
             -c "CREATE ROLE app_rw LOGIN PASSWORD 'app_rw'"
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: KaTeX renderer (qb.render, preview)
+        working-directory: backend/tools/katex-render
+        run: npm ci --omit=dev --ignore-scripts && npm test
       - run: uv sync
       - run: uv run alembic upgrade head
         env: { DATABASE_MIGRATOR_URL: "${{ env.TEST_DATABASE_URL }}" }

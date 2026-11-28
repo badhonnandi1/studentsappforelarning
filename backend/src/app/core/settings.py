@@ -15,6 +15,7 @@ from pydantic_settings import SettingsConfigDict
 from app.core.settings_parts import (
     AuthSettings,
     CommaList,
+    ContentSettings,
     DbSettings,
     SocialSettings,
     StorageSettings,
@@ -26,7 +27,7 @@ TEST_PHONE_FIRST = "+8801700000000"
 TEST_PHONE_LAST = "+8801700009999"
 
 
-class Settings(DbSettings, AuthSettings, SocialSettings, StorageSettings):
+class Settings(DbSettings, AuthSettings, SocialSettings, StorageSettings, ContentSettings):
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
     app_env: Literal["local", "test", "staging", "prod"] = "local"

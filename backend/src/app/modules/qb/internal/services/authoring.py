@@ -10,9 +10,6 @@ CMS adds its workflow event, and the import job commits in batches.
 
 from __future__ import annotations
 
-import hashlib
-import json
-import unicodedata
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
 from app.core.ids import uuid7
 from app.modules import tax
-from app.modules.qb.contracts.authoring import ContentIn, QuestionIn, VersionIn
+from app.modules.qb.contracts.authoring import QuestionIn, VersionIn
 from app.modules.qb.contracts.question_types import parse_key
 from app.modules.qb.contracts.versions import CreatedVersion
 from app.modules.qb.internal.models import (
@@ -34,15 +31,7 @@ from app.modules.qb.internal.models import (
 )
 from app.modules.qb.internal.repositories import questions as repo
 from app.modules.qb.internal.services import payload, validation
-
-
-def nfc(value: str | None) -> str | None:
-    return None if value is None else unicodedata.normalize("NFC", value)
-
-
-def content_sha256(content: ContentIn) -> bytes:
-    canonical = json.dumps(content.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(canonical.encode()).digest()
+from app.modules.qb.internal.services.text import content_sha256, nfc_content, nfc_part, prompts
 
 
 async def _check_refs(session: AsyncSession, body: VersionIn) -> None:
@@ -69,14 +58,6 @@ async def _check_nodes(
         raise NotFoundError("Taxonomy node not found", details={"node_ids": missing})
 
 
-def _normalised(content: ContentIn) -> ContentIn:
-    options = [o.model_copy(update={"text": nfc(o.text)}) for o in content.options or []]
-    return content.model_copy(update={
-        "body": nfc(content.body), "stimulus": nfc(content.stimulus),
-        "explanation": nfc(content.explanation), "options": options or None,
-    })  # fmt: skip
-
-
 async def _write(
     session: AsyncSession,
     question: Question,
@@ -98,15 +79,17 @@ async def _write(
     )  # fmt: skip
     session.add(version)
     await session.flush()  # rows in FK order: the questions <-> versions cycle defeats sorting
+    parts = [nfc_part(part) for part in body.subparts]
     for lang, raw in body.content.items():
-        content = _normalised(raw)
+        content = nfc_content(raw)
         dumped = content.model_dump(mode="json", exclude_none=True)
         session.add(QvContent(
             question_version_id=version.id, lang=lang, tenant_id=question.tenant_id,
             body=content.body, options=dumped.get("options"), stimulus=content.stimulus,
-            explanation=content.explanation, content_sha256=content_sha256(content),
+            explanation=content.explanation,
+            content_sha256=content_sha256(content, prompts(lang, parts)),
         ))  # fmt: skip
-    for part in body.subparts:
+    for part in parts:
         row = CqSubpart(id=uuid7(), question_version_id=version.id,
                         **part.model_dump(exclude={"rubric"}))  # fmt: skip
         session.add(row)

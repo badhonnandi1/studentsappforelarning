@@ -8,6 +8,8 @@ call runs in the caller's session and transaction.
 - **Authoring:** ``create_question`` (v1, draft) and ``new_version`` (CMS and imports).
 - **Reads:** ``get_versions`` (frozen DTOs, no key unless asked, cached once selectable) and
   ``get_selectable_versions`` (candidates for PRAC and EXAM).
+- **Rendering:** ``request_render`` (CMS, at submit and publish) feeds the ``qb.render``
+  consumer, registered when this package is imported; ``preview`` renders synchronously.
 """
 
 from __future__ import annotations
@@ -29,13 +31,16 @@ from app.modules.qb.contracts.question_types import (
 from app.modules.qb.contracts.scoring import Score
 from app.modules.qb.contracts.selection import Candidate, SelectableFilter
 from app.modules.qb.contracts.versions import CreatedVersion, QuestionVersionDTO
+from app.modules.qb.internal.render import render_job  # noqa: F401 - registers the consumer
 from app.modules.qb.internal.services.authoring import create_question, new_version
 from app.modules.qb.internal.services.key_compare import keys_equal
+from app.modules.qb.internal.services.preview import preview
 from app.modules.qb.internal.services.read import (
     forget_versions,
     get_selectable_versions,
     get_versions,
 )
+from app.modules.qb.internal.services.render_requests import request_render
 from app.modules.qb.internal.services.scoring import score_response
 
 CODE = "QB"
@@ -66,6 +71,8 @@ __all__ = [
     "new_version",
     "parse_key",
     "parse_response",
+    "preview",
+    "request_render",
     "routers",
     "score_response",
 ]

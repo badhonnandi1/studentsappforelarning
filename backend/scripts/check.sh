@@ -18,6 +18,8 @@ step "module boundaries"
 uv run python scripts/check_boundaries.py
 step "200-line rule"
 uv run python scripts/check_file_length.py
+step "katex-render (node)"
+(cd tools/katex-render && { [ -d node_modules ] || npm ci --omit=dev --ignore-scripts; } && npm test --silent)
 step "pytest"
 uv run pytest -m "not load and not eval" -n "${PYTEST_WORKERS:-auto}" \
   --cov --cov-report=term --cov-report=json:coverage.json "$@"

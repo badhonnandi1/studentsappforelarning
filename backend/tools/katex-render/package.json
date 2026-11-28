@@ -1,0 +1,11 @@
+{
+  "name": "katex-render",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KaTeX batch renderer for the qb.render job and preview (06 §C.1 step 5)",
+  "main": "index.js",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test.js" },
+  "dependencies": { "katex": "0.19.1" }
+}

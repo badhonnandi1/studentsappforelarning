@@ -51,6 +51,19 @@ services:
     volumes:
       - s3:/data
 
+  # Workers with Node for KaTeX renders (06 §C.9): `docker compose --profile workers up worker-node`.
+  # Secrets come from your local .env; hosts point at the services above.
+  worker-node:
+    profiles: ["workers"]
+    build: { context: ., args: { WITH_NODE: "1" } }
+    command: ["python", "-m", "app.entrypoints.workers.main"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://app_rw:app_rw@postgres:5432/studyplatform
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT_URL: http://minio:9000
+    depends_on: [postgres, redis, minio]
+
 volumes:
   pg:
   s3:

@@ -18,6 +18,7 @@ from app.modules import nfr, ops, tax
 from app.modules.qb.internal.models import ConceptNote
 from app.modules.qb.internal.repositories import papers as repo
 from app.modules.qb.internal.schemas.papers import NoteIn, NotePatch
+from app.modules.qb.internal.services.render_requests import request_note_render
 
 COLUMNS = ("id", "node_id", "kind", "title_bn", "title_en", "body", "rendered_html", "status")
 TEXT = ("title_bn", "title_en", "body")
@@ -54,6 +55,7 @@ async def create_note(
         note = ConceptNote(id=uuid7(), status="draft", created_by=actor.user_id, **values)
         session.add(note)
         await session.flush()
+        await request_note_render(session, note, now=now)
         async with ops.audited(session, actor, "qb.concept_note.create", _target(note.id),
                                now=now) as audit:  # fmt: skip
             audit.after = note_out(note)
@@ -63,7 +65,7 @@ async def create_note(
 async def update_note(
     session: AsyncSession, actor: Actor, note_id: uuid.UUID, patch: NotePatch, now: datetime
 ) -> dict[str, Any]:
-    """A text change clears ``rendered_html`` so the render job draws it again."""
+    """A text change clears ``rendered_html`` and asks the render job to draw it again."""
     async with session.begin():
         note = await repo.get_note(session, note_id, lock=True)
         if note is None:
@@ -85,6 +87,8 @@ async def update_note(
             note.status = patch.status
         note.updated_at = now
         await session.flush()
+        if note.rendered_html is None:
+            await request_note_render(session, note, now=now)
         async with ops.audited(session, actor, "qb.concept_note.update", _target(note.id),
                                now=now) as audit:  # fmt: skip
             audit.before, audit.after = before, note_out(note)

@@ -23,6 +23,7 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.59b0",
     "python-multipart>=0.0.20",
     "pyyaml>=6.0.2",
+    "nh3>=0.3.7",
 ]
 
 [dependency-groups]

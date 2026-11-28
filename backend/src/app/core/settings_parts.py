@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode
 
 CommaList = Annotated[list[str], NoDecode]
@@ -90,3 +90,11 @@ class StorageSettings(BaseSettings):
     sms_sender_id: str = ""
     otel_exporter_otlp_endpoint: str = ""
     otel_service_name: str = "studyplatform"
+
+
+class ContentSettings(BaseSettings):
+    """Question-bank rendering (06 §C.7). The CLI path is relative to the backend directory."""
+
+    katex_cli_path: str = "tools/katex-render/index.js"
+    katex_node_bin: str = "node"
+    katex_timeout_ms: int = Field(default=3_000, ge=100, le=60_000)
