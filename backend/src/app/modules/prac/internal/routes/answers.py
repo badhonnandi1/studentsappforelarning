@@ -5,15 +5,16 @@
   ``duplicate: true`` for a replay. Learn mode returns the score, key and explanation; Test
   mode returns only the receipt.
 - ``POST /v1/practice/answers:sync``: T-answer. Up to 50 offline answers, each saved on its
-  own; per-answer ``stored``, ``duplicate`` or ``rejected`` (with the error code). Self-mark
-  joins in step 10.
+  own; per-answer ``stored``, ``duplicate`` or ``rejected`` (with the error code).
+- ``POST /v1/practice/answers/{id}/self-mark``: T-write, ``Idempotency-Key`` required. A
+  written answer's one self-mark against the rubric; 409 when already marked.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header
 from fastapi.responses import JSONResponse
@@ -25,14 +26,23 @@ from app.core.errors import ValidationAppError
 from app.core.security.actor import Actor
 from app.core.security.deps import user_tier
 from app.core.settings import get_settings
+from app.modules import nfr
 from app.modules.prac.contracts.answers import AnswerResult, SaveAnswerRequest
-from app.modules.prac.internal.schemas.answers import SyncIn, SyncOut
-from app.modules.prac.internal.services import answer_save, answer_sync
+from app.modules.prac.internal.schemas.answers import SelfMarkIn, SelfMarkOut, SyncIn, SyncOut
+from app.modules.prac.internal.services import answer_save, answer_sync, self_mark
 
 router = APIRouter(prefix="/v1/practice", tags=["practice"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 Now = Annotated[Clock, Depends(get_clock)]
 Answerer = Annotated[Actor, Depends(user_tier("answer"))]
+Writer = Annotated[Actor, Depends(user_tier("write"))]
+
+
+async def _writer_id(actor: Writer) -> uuid.UUID:
+    return actor.user_id
+
+
+MarkIdem = Annotated[nfr.Idem, Depends(nfr.idempotent("prac.answer.self_mark", user=_writer_id))]
 
 
 @router.post("/sessions/{session_id}/answers", status_code=201, response_model=AnswerResult,
@@ -60,3 +70,12 @@ async def sync_answers(body: SyncIn, actor: Answerer, session: Session, clock: N
     window = timedelta(hours=get_settings().prac_effective_window_h)
     items = await answer_sync.sync(session, actor, body.answers, clock.now(), window=window)
     return SyncOut(results=items)
+
+
+@router.post("/answers/{answer_id}/self-mark", response_model=SelfMarkOut)
+async def self_mark_answer(
+    answer_id: uuid.UUID, body: SelfMarkIn, actor: Writer, session: Session, idem: MarkIdem
+) -> Any:
+    if idem.replay is not None:
+        return idem.replay
+    return JSONResponse(await self_mark.self_mark(session, actor, answer_id, body, idem))

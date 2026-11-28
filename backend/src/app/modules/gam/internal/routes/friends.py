@@ -1,7 +1,7 @@
 """Friends (07 §D.3, 14 §3): list and code are T-read; add, rotate and remove are T-write.
 
 ``POST /v1/friends/code:rotate`` is not in 14's table: 01 says the code is "rotated on
-request" and 07's tests rotate it (BUILD_03_DECISIONS_2, step 8).
+request" and 07's tests rotate it (BUILD_03_DECISIONS_3, step 8).
 """
 
 from __future__ import annotations

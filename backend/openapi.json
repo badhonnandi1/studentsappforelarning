@@ -6701,6 +6701,81 @@
         "title": "SecondFactorOut",
         "type": "object"
       },
+      "SelfMarkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/SelfMarkPart"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parts"
+        ],
+        "title": "SelfMarkIn",
+        "type": "object"
+      },
+      "SelfMarkOut": {
+        "properties": {
+          "marks_awarded": {
+            "title": "Marks Awarded",
+            "type": "string"
+          },
+          "scoring_source": {
+            "const": "self",
+            "default": "self",
+            "title": "Scoring Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "marks_awarded"
+        ],
+        "title": "SelfMarkOut",
+        "type": "object"
+      },
+      "SelfMarkPart": {
+        "additionalProperties": false,
+        "properties": {
+          "marks_awarded": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Marks Awarded"
+          },
+          "rubric_point_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Rubric Point Ids",
+            "type": "array"
+          },
+          "subpart_id": {
+            "format": "uuid",
+            "title": "Subpart Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subpart_id",
+          "marks_awarded"
+        ],
+        "title": "SelfMarkPart",
+        "type": "object"
+      },
       "SignInOut": {
         "properties": {
           "access_expires_at": {
@@ -15487,6 +15562,76 @@
           }
         },
         "summary": "Get Paper",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/practice/answers/{answer_id}/self-mark": {
+      "post": {
+        "operationId": "self_mark_answer_v1_practice_answers__answer_id__self_mark_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Answer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfMarkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfMarkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Self Mark Answer",
         "tags": [
           "practice"
         ]

@@ -23,6 +23,10 @@ CONTENT_TRIAGE: Final = "content.triage"
 CONTENT_LEAD: Final = "content.lead"
 CONTENT_EXAM: Final = "content.exam"
 CURRICULUM: Final = "curriculum"
+GAM_REVIEW: Final = "gam.review"  # b03_13
+GAM_RULES: Final = "gam.rules"
+PAY_CATALOGUE: Final = "pay.catalogue"
+PLAN_TEMPLATES: Final = "plan.templates"
 
 # code -> (description, owning module)
 PERMISSIONS: Final[dict[str, tuple[str, str]]] = {
@@ -41,6 +45,10 @@ PERMISSIONS: Final[dict[str, tuple[str, str]]] = {
     CONTENT_LEAD: ("Lead a content team", "CMS"),
     CONTENT_EXAM: ("Prepare exam papers", "CMS"),
     CURRICULUM: ("Manage tracks, syllabi and taxonomy", "TAX"),
+    GAM_REVIEW: ("Review anti-abuse flags and hide users on leaderboards", "GAM"),
+    GAM_RULES: ("Publish reward rules and rebuild leaderboards", "GAM"),
+    PAY_CATALOGUE: ("Manage products and quota policies", "PAY"),
+    PLAN_TEMPLATES: ("Manage notification templates", "PLAN"),
 }
 
 # code -> (name_bn, name_en, is_staff)

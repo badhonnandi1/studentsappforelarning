@@ -1,4 +1,4 @@
-"""Every route (B1 and B2) against {anonymous, student, other student, staff without permission, staff with
+"""Every route (B1 to B3) against {anonymous, student, other student, staff without permission, staff with
 permission} (05 §E). The table must name every route, so a new route fails here until it is
 classified. "Allowed" means the auth gate let the call through: any status but 401 and 403
 (a 422 for an empty body proves the gate passed, since auth dependencies run first)."""
@@ -89,6 +89,7 @@ ROUTES: dict[str, Kind] = {
     "GET /v1/home": U, "GET /v1/papers": U, "GET /v1/papers/{paper_id}": U,
     "GET /v1/concept-notes/{note_id}": U,
     "POST /v1/practice/sessions/{session_id}/answers": U, "POST /v1/practice/answers:sync": U,
+    "POST /v1/practice/answers/{answer_id}/self-mark": U,
     "GET /v1/progress/dashboard": U, "GET /v1/progress/weak-areas": U,
     "GET /v1/rewards/summary": U, "PUT /v1/rewards/daily-goal": U, "GET /v1/rewards/history": U,
     "GET /v1/leaderboards": U, "GET /v1/friends": U, "GET /v1/friends/code": U,
@@ -120,7 +121,8 @@ PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key"
           "note_id": str(uuid.uuid4()), "question_id": str(uuid.uuid4()),
           "import_id": str(uuid.uuid4()), "product_id": str(uuid.uuid4()),
           "policy_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4()),
-          "folder_id": str(uuid.uuid4()), "correction_id": str(uuid.uuid4())}  # fmt: skip
+          "folder_id": str(uuid.uuid4()), "correction_id": str(uuid.uuid4()),
+          "answer_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

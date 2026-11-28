@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "description": "``aggregate_id`` is the transaction; boards apply ``kind == 'xp'`` rows by\n``recorded_at`` to the enrolment's track.",
+  "properties": {
+    "amount": {
+      "title": "Amount",
+      "type": "integer"
+    },
+    "effective_dhaka_date": {
+      "format": "date",
+      "title": "Effective Dhaka Date",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "xp",
+        "freeze",
+        "badge",
+        "coins"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "reason_code": {
+      "title": "Reason Code",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "rule_version": {
+      "title": "Rule Version",
+      "type": "integer"
+    },
+    "track_enrolment_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Track Enrolment Id"
+    },
+    "transaction_id": {
+      "format": "uuid",
+      "title": "Transaction Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "transaction_id",
+    "kind",
+    "amount",
+    "reason_code",
+    "track_enrolment_id",
+    "effective_dhaka_date",
+    "recorded_at",
+    "rule_version"
+  ],
+  "title": "RewardGranted",
+  "type": "object"
+}

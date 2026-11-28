@@ -1,4 +1,4 @@
-"""The RBAC seed at head (``b01_08`` plus ``b02_13``) equals ``auth/internal/permissions.py``
+"""The RBAC seed at head (``b01_08``, ``b02_13`` and ``b03_13``) equals ``auth/internal/permissions.py``
 (05 §C.6, 06 §B.3)."""
 
 from __future__ import annotations

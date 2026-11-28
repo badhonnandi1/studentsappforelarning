@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "description": "``occurred_at`` is the completion time. No field names a person (07 \u00a7C.9).",
+  "properties": {
+    "answered": {
+      "title": "Answered",
+      "type": "integer"
+    },
+    "completed_dhaka_date": {
+      "format": "date",
+      "title": "Completed Dhaka Date",
+      "type": "string"
+    },
+    "correct": {
+      "title": "Correct",
+      "type": "integer"
+    },
+    "item_count": {
+      "title": "Item Count",
+      "type": "integer"
+    },
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Score"
+    },
+    "session_id": {
+      "format": "uuid",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+    },
+    "wrong": {
+      "title": "Wrong",
+      "type": "integer"
+    },
+    "xp_earned": {
+      "title": "Xp Earned",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "session_id",
+    "kind",
+    "mode",
+    "item_count",
+    "answered",
+    "correct",
+    "wrong",
+    "skipped",
+    "score",
+    "xp_earned",
+    "completed_dhaka_date"
+  ],
+  "title": "SessionCompleted",
+  "type": "object"
+}

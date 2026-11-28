@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -135,6 +136,20 @@ async def add_flags(
     await session.execute(update(AttemptAnswer).where(
         AttemptAnswer.user_id == user_id, AttemptAnswer.id == answer_id)
         .values(flags=AttemptAnswer.flags.op("|")(bits)))  # fmt: skip
+
+
+async def set_self_mark(
+    session: AsyncSession, user_id: uuid.UUID, answer_id: uuid.UUID, *, is_correct: bool,
+    marks: Decimal,
+) -> bool:  # fmt: skip
+    """The one ``UPDATE`` of an answer (01 §3.9): a written answer's self-mark, set once. False
+    when the row is not a written answer still waiting for it."""
+    a = AttemptAnswer
+    result = await session.execute(update(a).where(
+        a.user_id == user_id, a.id == answer_id, a.scoring_source == "self",
+        a.is_correct.is_(None)).values(is_correct=is_correct, marks_awarded=marks,
+                                       flags=a.flags.op("|")(SELF_MARKED)))  # fmt: skip
+    return int(getattr(result, "rowcount", 0) or 0) == 1
 
 
 async def for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[AttemptAnswer]:

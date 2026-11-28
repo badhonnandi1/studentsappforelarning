@@ -149,4 +149,17 @@ paths = [
     "app/modules/cms/internal/services/search.py",
     "app/modules/nfr/internal/search/math_canonical.py",
     "app/modules/nfr/internal/search/query.py",
+    # Build 3 (07 F.1 #9)
+    "app/modules/prac/internal/services/answer_save.py",
+    "app/modules/prac/internal/services/notebook.py",
+    "app/modules/prac/internal/services/effective_time.py",
+    "app/modules/prac/internal/jobs/rescore_correction.py",
+    "app/modules/gam/internal/engine/*",
+    "app/modules/gam/internal/services/answer_rewards.py",
+    "app/modules/gam/internal/services/settlement.py",
+    "app/modules/gam/internal/services/repair.py",
+    "app/modules/gam/contracts/reward_keys.py",
+    "app/modules/gam/internal/boards/apply.py",
+    "app/modules/pay/internal/services/access.py",
+    "app/modules/pay/internal/services/quotas.py",
 ]
