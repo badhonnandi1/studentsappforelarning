@@ -117,8 +117,8 @@ Companion to [`BUILD_03_REPORT.md`](BUILD_03_REPORT.md).
   `Idempotency-Key` header is optional but must equal `answer_id` (422
   `idempotency_mismatch`).
 - **Quota:** one QUESTIONS unit is taken before the transaction and refunded on a replay or any
-  failure (so rejected answers cost nothing). `prac.wire()` registers the recount, which counts
-  answers by effective Dhaka date; `routers()` calls it.
+  failure (so rejected answers cost nothing). PRAC's `startup()` hook registers the recount, which
+  counts answers by effective Dhaka date.
 - **Checks added (not listed in 07):** 409 `session_not_open`; 404 `item_not_in_session`;
   409 `item_already_answered` (one answer per item per session; practice again in a new
   session); 422 `invalid_response` and `lang_unavailable`; 409 `time_limit_passed` when the
@@ -141,3 +141,36 @@ Companion to [`BUILD_03_REPORT.md`](BUILD_03_REPORT.md).
   null until step 6. The answer key in the result carries its `type`.
 - **Session view:** lists the answers so far; a Test session shows only ids until it
   completes.
+
+## Step 4: ANL projections, dashboard, readiness, weak areas, rebuild
+
+- **Migration order:** `b03_07` follows `b03_05`; `b03_06` (bookmarks, notes) is written in
+  step 10 against the head at that time, so revision ids are not in file-name order.
+- **Module edge:** ANL → AUTH (enrolment ownership for the dashboard). ANL → GAM for the
+  streak is added in step 5; until then the dashboard streak is zeros.
+- **ANL never reads `practice`:** `anl.AnswerFact` (user, enrolment, primary node, outcome,
+  time, effective time and Dhaka date, first answer of its session) is what PRAC passes to
+  `record_answer` and, as a sequence, to `rebuild_user`. PRAC wires both in step 6.
+- **One delta function:** `deltas.State.add` is the rule; the transaction applies the same
+  deltas as `INSERT … ON CONFLICT DO UPDATE` increments, the rebuild folds them in memory.
+  `rebuild_user(compare=True)` returns the differing rows (`topic:<id>`, `day:<date>`) without
+  writing; otherwise the (user, enrolment) rows are replaced in the caller's transaction.
+- **Outcomes:** correct, wrong, skipped and pending (a written item before its self-mark).
+  Pending counts in `daily_study` (answers, time) and in the node's time, not in attempts.
+  `attempts = correct + wrong + skipped` is a CHECK.
+- **`recent` column (not in 01):** `topic_progress.recent` holds the last 50 outcomes on each
+  node ('1' right, else '0') so readiness can use "the last 50 answers per chapter" without
+  reading attempts. Of 07's "last 30 days or last 50 answers" the 50-answer form is used.
+  Live order is commit order, so a rebuild feeds facts by `received_at`, id.
+- **`daily_study.sessions`:** +1 on the first answer of a session, on that answer's day.
+- **Readiness rule (`readiness-v1`):** over the `chapter`-level nodes; weight =
+  `marks_weight` (all chapters weigh 1 when none has one); coverage = share of the chapter's
+  leaf topics attempted; accuracy = right share of its last 50; score = 100·Σ w·cov·acc / Σ w;
+  the reported `recent_accuracy` is the weighted mean over chapters with attempts.
+- **Tree and totals:** the tree is every active node of the enrolment's syllabus version (by
+  `sort`, then key) with attempts and accuracy (null when unattempted); totals sum the root
+  rows; study time is the last 7 and 30 Dhaka days including today.
+- **Weak areas:** leaf nodes with ≥ 10 attempts, lowest accuracy first, ties to more attempts;
+  `limit` 1–20, default 5.
+- **Deferred:** `recompute_for_answers` (rescoring) lands with step 11; the weekly 1% audit job
+  with the jobs of step 12. Both reuse `rebuild_user`.

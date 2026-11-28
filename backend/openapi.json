@@ -760,6 +760,34 @@
         "title": "CustomFilters",
         "type": "object"
       },
+      "DashboardOut": {
+        "properties": {
+          "readiness": {
+            "$ref": "#/components/schemas/ReadinessOut"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakOut"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "tree": {
+            "items": {
+              "$ref": "#/components/schemas/TreeNodeOut"
+            },
+            "title": "Tree",
+            "type": "array"
+          }
+        },
+        "required": [
+          "readiness",
+          "tree",
+          "totals",
+          "streak"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
       "DeletionOut": {
         "properties": {
           "confirmation_code": {
@@ -4135,6 +4163,36 @@
         "title": "QuotaPolicyPatch",
         "type": "object"
       },
+      "ReadinessOut": {
+        "properties": {
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "method_version": {
+            "title": "Method Version",
+            "type": "string"
+          },
+          "recent_accuracy": {
+            "title": "Recent Accuracy",
+            "type": "number"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "coverage",
+          "recent_accuracy",
+          "method_version"
+        ],
+        "title": "ReadinessOut",
+        "type": "object"
+      },
       "RefreshIn": {
         "additionalProperties": false,
         "properties": {
@@ -5254,6 +5312,26 @@
         "title": "StartSessionIn",
         "type": "object"
       },
+      "StartWeakOut": {
+        "properties": {
+          "kind": {
+            "const": "weak_topic",
+            "title": "Kind",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "node_id"
+        ],
+        "title": "StartWeakOut",
+        "type": "object"
+      },
       "StepUpIn": {
         "additionalProperties": false,
         "properties": {
@@ -5323,6 +5401,29 @@
           "action"
         ],
         "title": "StepUpSendIn",
+        "type": "object"
+      },
+      "StreakOut": {
+        "properties": {
+          "freezes": {
+            "title": "Freezes",
+            "type": "integer"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "length",
+          "longest",
+          "freezes"
+        ],
+        "title": "StreakOut",
         "type": "object"
       },
       "SubmitIn": {
@@ -5627,6 +5728,34 @@
         "title": "TokenPair",
         "type": "object"
       },
+      "TotalsOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "study_time_ms_30d": {
+            "title": "Study Time Ms 30D",
+            "type": "integer"
+          },
+          "study_time_ms_7d": {
+            "title": "Study Time Ms 7D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attempts",
+          "correct",
+          "study_time_ms_7d",
+          "study_time_ms_30d"
+        ],
+        "title": "TotalsOut",
+        "type": "object"
+      },
       "TrackIn": {
         "additionalProperties": false,
         "properties": {
@@ -5915,6 +6044,55 @@
           "upload_key"
         ],
         "title": "TreeImportIn",
+        "type": "object"
+      },
+      "TreeNodeOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/TreeNodeOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "level",
+          "name",
+          "attempts",
+          "accuracy",
+          "children"
+        ],
+        "title": "TreeNodeOut",
         "type": "object"
       },
       "TreeOut": {
@@ -6257,6 +6435,62 @@
           "items"
         ],
         "title": "VersionsOut",
+        "type": "object"
+      },
+      "WeakAreaOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "start_session": {
+            "$ref": "#/components/schemas/StartWeakOut"
+          }
+        },
+        "required": [
+          "node_id",
+          "name",
+          "accuracy",
+          "attempts",
+          "start_session"
+        ],
+        "title": "WeakAreaOut",
+        "type": "object"
+      },
+      "WeakAreasOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WeakAreaOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WeakAreasOut",
         "type": "object"
       },
       "app__modules__auth__internal__schemas__me__SessionOut": {
@@ -11620,6 +11854,104 @@
         "summary": "List Products",
         "tags": [
           "commerce"
+        ]
+      }
+    },
+    "/v1/progress/dashboard": {
+      "get": {
+        "operationId": "get_dashboard_v1_progress_dashboard_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "enrolment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enrolment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Dashboard",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
+    "/v1/progress/weak-areas": {
+      "get": {
+        "operationId": "get_weak_areas_v1_progress_weak_areas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "enrolment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enrolment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeakAreasOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Weak Areas",
+        "tags": [
+          "progress"
         ]
       }
     },

@@ -13,7 +13,7 @@ CODE = "PRAC"
 SCHEMA = "practice"
 
 
-def wire() -> None:
+def startup() -> None:
     """Hooks other modules call back into: the PAY quota recount. Idempotent."""
     from app.modules import pay
     from app.modules.prac.internal.services.history import answers_between
@@ -24,8 +24,7 @@ def wire() -> None:
 def routers() -> list[Any]:
     from app.modules.prac.internal.routes import answers, sessions
 
-    wire()
     return [sessions.router, answers.router]
 
 
-__all__ = ["CODE", "SCHEMA", "routers", "wire"]
+__all__ = ["CODE", "SCHEMA", "routers", "startup"]
