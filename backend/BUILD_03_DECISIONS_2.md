@@ -216,3 +216,66 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   separate content tier.
 - **Language:** titles follow `Accept-Language` (`en…` → English, else Bangla), as in the
   catalogue; home uses the enrolment's `version_lang`.
+
+## Step 8: leaderboards
+
+### Step 8 (part 1): boards, rebuild, rollover and the read
+
+- **Module edge:** GAM now reads AUTH (`gam = ["ops", "nfr", "auth"]`). AUTH gained
+  `get_board_profiles` (first name, institution name by language, district, institution,
+  visibility), `get_board_opt_outs` and the batch `get_enrolments`. No phone, full name or
+  photo crosses the edge. AUTH does not depend on GAM, so there is no cycle.
+- **Boards:**
+  - Key: `lb:{period}:{period_key}:{track_id}.{exam_year}:{audience}:{audience_id}`.
+  - Periods: weekly (Saturday 00:00 Dhaka; key = ISO week of Saturday + 2 days, e.g.
+    `2026-W49`), monthly (`YYYY-MM`) and all time (`all`). The period is chosen by the
+    ledger row's `recorded_at` (07 C12; clock case 2).
+  - Audiences: national, plus district and institution when the profile has them, so a
+    reward lands on 3 to 9 boards. The audience is the profile at apply time. The friends
+    board is computed at read from the national board, not stored per user.
+  - TTL: weekly boards expire 35 days after the period closes, monthly 400 days, all time
+    never.
+- **Exactly-once apply (`apply.lua`):**
+  - Each board has a marker sorted set of the ledger positions `(recorded_at, id)` applied in
+    the last hour. An entry is applied when it is newer than the highest position minus that
+    window and is not in the marker; ZINCRBY and the marker change in one script.
+  - A retry, or an out-of-order batch inside the hour, counts once.
+  - **Known hazard:** the relay has no settle lag, so a transaction that commits more than an
+    hour after its `recorded_at` (well past the 2 s statement timeout) arrives below the
+    window and is skipped. The rebuild corrects it, and the rollover rebuilds the closed
+    period before it snapshots, so frozen boards are exact. Step 13's audit compares
+    Redis with the ledger.
+  - Hidden users (`board_flags.hidden_from_boards`) are not applied. Opted-out users are
+    applied and filtered at read, so they still see their own rank.
+- **Redis loss:** when the all-time national board's marker is new and the batch's users
+  already had XP before it, the consumer enqueues `gam.board.rebuild` for the track's three
+  current periods (deduped per period and hour).
+- **Rebuild (`gam.board.rebuild`):**
+  - Streams each hash partition's XP rows in the period by keyset pages and plans them with
+    the consumer's own rules (current profiles), so the rebuilt state equals the
+    incremental one (tested over live keys and after a flush).
+  - Writes temp keys, then one MULTI renames them in, reseeds the markers and deletes the
+    period's boards that no longer have rows (for example a learner hidden since).
+  - It then replays the last 10 minutes through the script to recover increments that
+    landed on the old keys during the scan. The markers keep that exactly-once.
+- **Rollover (`gam.board.rollover`):**
+  - Runs daily at 00:05 Dhaka. On Saturday it closes the week; on the 1st it closes the
+    month.
+  - The closed period is rebuilt from the ledger first, then the top 100 of every national
+    and district board is written once to `leaderboard_snapshots` as `[{user_id, xp}]`
+    (`ON CONFLICT DO NOTHING`; a rerun changes nothing). 01 does not snapshot institution
+    or friends boards.
+  - Names are hydrated at read, so an opt-out after the close is respected.
+- **`GET /v1/leaderboards`:**
+  - Query: `track_id`, `exam_year` (required), `period` (default weekly), `audience`
+    (default national), `period_key` (default current; a future key is 422
+    `invalid_period_key`). It is T-read.
+  - Rows are `{rank, first_name, institution_name, xp, is_self}` only.
+  - `me` is `{rank, xp, neighbours (±5 visible learners), visible}`.
+  - `board` is `{period, period_key, audience, label, closes_at}`. `label` is
+    `self_reported` on institution boards. `closes_at` is `null` for a closed period.
+  - Opted-out learners are left out of everyone else's lists and ranks, but appear in
+    their own view, ranked as if visible. A hidden learner sees `rank: null`.
+  - District or institution without that profile field is 422 `profile_incomplete`.
+  - A closed period reads the snapshot. Its institution and friends boards are empty.
+  - Equal XP keeps the sorted-set order.

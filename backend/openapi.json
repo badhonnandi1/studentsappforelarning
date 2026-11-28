@@ -301,6 +301,149 @@
         "title": "AuditEntryOut",
         "type": "object"
       },
+      "BoardMe": {
+        "properties": {
+          "neighbours": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "xp",
+          "neighbours",
+          "visible"
+        ],
+        "title": "BoardMe",
+        "type": "object"
+      },
+      "BoardMeta": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "national",
+              "district",
+              "institution",
+              "friends"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "const": "self_reported",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "period": {
+            "enum": [
+              "weekly",
+              "monthly",
+              "all_time"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "period_key": {
+            "title": "Period Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "period_key",
+          "audience"
+        ],
+        "title": "BoardMeta",
+        "type": "object"
+      },
+      "BoardRow": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
+          "is_self": {
+            "title": "Is Self",
+            "type": "boolean"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "first_name",
+          "institution_name",
+          "xp",
+          "is_self"
+        ],
+        "title": "BoardRow",
+        "type": "object"
+      },
       "Body_data_deletion_v1_webhooks_facebook_data_deletion_post": {
         "properties": {
           "signed_request": {
@@ -1918,6 +2061,30 @@
           "payments"
         ],
         "title": "KillSwitches",
+        "type": "object"
+      },
+      "LeaderboardOut": {
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardMeta"
+          },
+          "me": {
+            "$ref": "#/components/schemas/BoardMe"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Top",
+            "type": "array"
+          }
+        },
+        "required": [
+          "board",
+          "top",
+          "me"
+        ],
+        "title": "LeaderboardOut",
         "type": "object"
       },
       "LevelIn": {
@@ -11688,6 +11855,124 @@
         "summary": "Get Home",
         "tags": [
           "practice"
+        ]
+      }
+    },
+    "/v1/leaderboards": {
+      "get": {
+        "operationId": "get_leaderboard_v1_leaderboards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exam_year",
+            "required": true,
+            "schema": {
+              "maximum": 2040,
+              "minimum": 2025,
+              "title": "Exam Year",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "weekly",
+              "enum": [
+                "weekly",
+                "monthly",
+                "all_time"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "audience",
+            "required": false,
+            "schema": {
+              "default": "national",
+              "enum": [
+                "national",
+                "district",
+                "institution",
+                "friends"
+              ],
+              "title": "Audience",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 10,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Leaderboard",
+        "tags": [
+          "rewards"
         ]
       }
     },

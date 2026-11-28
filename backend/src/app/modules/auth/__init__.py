@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.modules.auth.contracts.dto import EnrolmentDTO, StaffGrantDTO
+from app.modules.auth.contracts.dto import BoardProfile, EnrolmentDTO, StaffGrantDTO
+from app.modules.auth.internal.services.boards import (
+    get_board_opt_outs,
+    get_board_profiles,
+    get_enrolments,
+)
 from app.modules.auth.internal.services.enrolments import get_active_enrolments, get_enrolment
 from app.modules.auth.internal.services.staff_lookup import list_users_with_permission
 
@@ -14,10 +19,14 @@ SCHEMA = "identity"
 __all__ = [
     "CODE",
     "SCHEMA",
+    "BoardProfile",
     "EnrolmentDTO",
     "StaffGrantDTO",
     "get_active_enrolments",
+    "get_board_opt_outs",
+    "get_board_profiles",
     "get_enrolment",
+    "get_enrolments",
     "job_handlers",
     "list_users_with_permission",
     "periodic_jobs",

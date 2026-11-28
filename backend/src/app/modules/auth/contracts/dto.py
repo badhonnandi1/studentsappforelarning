@@ -33,3 +33,17 @@ class StaffGrantDTO(BaseModel):
     role_code: str
     scope_type: str
     scope_id: uuid.UUID | None
+
+
+class BoardProfile(BaseModel):
+    """What a leaderboard may know about a learner (NFR-07): the first name, the self-reported
+    institution, the audiences it places them in, and whether others may see them."""
+
+    model_config = ConfigDict(frozen=True)
+
+    user_id: uuid.UUID
+    first_name: str | None
+    institution_name: str | None
+    district_id: int | None
+    institution_id: uuid.UUID | None
+    visible: bool

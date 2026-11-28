@@ -15,7 +15,7 @@ The AI tutor (B4) and exams (B5) are out of scope.
 | 5 | GAM engine (`b03_08`–`b03_10`): rules, calculator, ledger, cap, levels, streaks | done |
 | 6 | Wire the answer transaction, repair job, batch sync, `rebuild_totals`, 17 clock cases | done |
 | 7 | Session completion and `/v1/home` | done |
-| 8 | Leaderboards, friends, anti-abuse flags | — |
+| 8 | Leaderboards, friends, anti-abuse flags | part 1 (boards, rebuild, rollover, read) done; part 2 (friends, flags, admin) next |
 | 9 | PLAN inbox and push (`b03_11`) | — |
 | 10 | PRAC personal (`b03_06`): bookmarks, folders, notes, error reports | — |
 | 11 | CMS-04a practice rescoring (`b03_12`) | — |

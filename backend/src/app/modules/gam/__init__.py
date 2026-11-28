@@ -19,6 +19,8 @@ Other modules import only from here and from ``gam.contracts``.
 - ``get_summary(session, user_id, now)`` and ``summary_small(full)``: the rewards summary in the
   caller's transaction, and the home card's cut of it.
 - ``reward_keys``: the only builder of ledger idempotency keys.
+- Leaderboards (step 8): the ``gam.board.apply`` consumer of ``reward.granted`` (registered on
+  import), ``gam.board.rebuild`` and the daily ``gam.board.rollover``; ``GET /v1/leaderboards``.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from app.modules.gam.contracts.rewards import (
     SessionRewardContext,
     StreakView,
 )
+from app.modules.gam.internal.boards import apply as _board_consumer  # noqa: F401  (registers it)
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
 from app.modules.gam.internal.services.rebuild import Rebuilt, rebuild_totals
 from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
@@ -63,15 +66,18 @@ __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
 
 
 def routers() -> list[Any]:
-    from app.modules.gam.internal.routes import rewards
+    from app.modules.gam.internal.routes import boards, rewards
 
-    return [rewards.router]
+    return [rewards.router, boards.router]
 
 
 def job_handlers() -> dict[str, Any]:
+    from app.modules.gam.internal.boards import rebuild, rollover
     from app.modules.gam.internal.services import repair, session_rewards, settle_job
 
     return {
+        rebuild.KIND: rebuild.handle,
+        rollover.KIND: rollover.handle,
         settle_job.KIND: settle_job.handle,
         repair.KIND: repair.handle,
         session_rewards.KIND: session_rewards.handle,
@@ -79,6 +85,7 @@ def job_handlers() -> dict[str, Any]:
 
 
 def periodic_jobs() -> list[Any]:
+    from app.modules.gam.internal.boards import rollover
     from app.modules.gam.internal.services import settle_job
 
-    return [settle_job.PERIODIC]
+    return [settle_job.PERIODIC, rollover.PERIODIC]
