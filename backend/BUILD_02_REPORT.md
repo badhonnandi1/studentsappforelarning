@@ -15,7 +15,7 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
 | 1 | TAX: `b02_01`–`b02_02`, tree service, copy-forward, cached public reads, admin API, seed | done |
 | 2 | AUTH-05 enrolments (`b02_03`), `profiles.board_code` FK | done |
 | 3 | QB answer-key types, validators, comparators | done |
-| 4 | QB models (`b02_04`–`b02_09`) and services | — |
+| 4 | QB models (`b02_04`–`b02_09`) and services | part 1 done (tables, trigger, authoring) |
 | 5 | KaTeX Node CLI, render job, preview | — |
 | 6 | CMS workflow (`b02_10`), blind verification, publish | — |
 | 7 | Search indexing and query (`b02_12`) | — |
@@ -136,6 +136,49 @@ Build 2 goes ahead locally and its own staging checks wait for the same environm
   property; written answers are `manual` with `None` marks.
 - **Critical-path coverage (addition).** `question_types.py`, `key_compare.py` and `scoring.py`
   are on the 95% list, since they decide marks. They are at 100%.
+
+### Step 4 (QB tables and authoring)
+
+- **Names where 01 and 06 differ.** Question types follow 06 and the API (`short`, `fill_in`),
+  not 01's column comment (`short_answer`, `fill_blank`). Bloom levels follow 01
+  (`higher_ability`), not the API example's `higher`. Marks are `> 0` (06 §C.4), not 01's `>= 0`.
+- **One published version per question in the database.** 01's partial index
+  `(question_id) WHERE status = 'published'` is made unique. That also enforces R8 (two
+  concurrent publishes) at the DB level. The selectable index `(status, render_status,
+  index_status)` covers 06's `(status)` index, so there is no separate one.
+- **The trigger** (`b02_09`, `qbank.forbid_published_update`) also rejects INSERTs into
+  `qv_content`, `cq_subparts` and `rubric_points` of a published or retired version, so no
+  language, part or rubric point can be added after publish. A frozen version's status may only
+  go `published → retired`. It raises `restrict_violation`.
+- **Columns not in 01:** `import_jobs.mapping_profile jsonb` (06 §D.2 sends `mapping_profile`);
+  CHECKs `paper_items.position >= 1` and `papers.total_marks > 0`; paper items and tracks
+  cascade with their paper. `questions.family_id` has no FK until B7 creates
+  `question_families`. `questions.is_canary` (in 01's summary table but not in its column list)
+  is left out until a build uses it.
+- **`rendering_failures`** is indexed on `(question_version_id) WHERE resolved_at IS NULL`. 01
+  gives `(resolved_at) WHERE resolved_at IS NULL`, which indexes only nulls; the version id
+  serves both the open-failures list and the per-version lookup.
+- **Stored keys are canonical:** `answer_key` holds the parsed key with its `type`, so two
+  spellings of one key compare and hash the same.
+- **Content per type:**
+  - MCQ types take 2–6 options, with the same labels in both languages.
+  - Matching options carry `column: left|right`; the pairs must map every left item to exactly
+    one right item.
+  - Other types take no options.
+  - CQ takes 1–6 parts. Short and essay take exactly one part, which holds the model answer and
+    rubric (01 keeps model answers in `cq_subparts`). Other types take no parts.
+  - Each part needs `prompt_bn` (01 `NOT NULL`; 06's example leaves it out).
+  - Text is NFC-normalised before it is stored and hashed. `content_sha256` is the SHA-256 of
+    the canonical JSON of body, options, stimulus and explanation.
+- **One open version at a time.** 06 gives 409 "if a draft version already exists"; this
+  applies to any open version (draft, in review or verified), code `open_version_exists`.
+  Without a body, a new version copies forward the newest published or retired version.
+- **Where workflow lives.** QB's authoring functions run in the caller's transaction and write
+  no `workflow_events`: `qb` may not depend on `cms` (`module_edges.toml`: `cms → qb`). So the
+  question admin routes that combine both (create, get with workflow and draft, versions, draft
+  autosave) are CMS routes in step 6. They call `qb.create_question` and `qb.new_version` and
+  add the workflow event in the same transaction. Papers and concept notes stay QB routes.
+- **Media confirm** moves from step 4 to step 10, with the rest of media.
 
 ## Acceptance criteria (06 §F.1)
 
