@@ -138,4 +138,8 @@ paths = [
     "app/modules/qb/contracts/question_types.py",
     "app/modules/qb/internal/services/key_compare.py",
     "app/modules/qb/internal/services/scoring.py",
+    "app/modules/qb/internal/services/status.py",
+    "app/modules/cms/internal/services/transitions.py",
+    "app/modules/cms/internal/services/verify.py",
+    "app/modules/cms/internal/services/publish.py",
 ]

@@ -36,6 +36,20 @@ def hourly(prefix: str) -> Callable[[datetime], tuple[str, datetime, datetime]]:
     return slot
 
 
+def every_minutes(
+    minutes: int, prefix: str
+) -> Callable[[datetime], tuple[str, datetime, datetime]]:
+    """Slots of ``minutes`` (a divisor of 60) aligned to the hour."""
+    if minutes <= 0 or 60 % minutes:
+        raise ValueError("minutes must divide 60")
+
+    def slot(now: datetime) -> tuple[str, datetime, datetime]:
+        start = now.replace(minute=now.minute - now.minute % minutes, second=0, microsecond=0)
+        return f"{prefix}:{start:%Y%m%dT%H%M}", start, start + timedelta(minutes=minutes)
+
+    return slot
+
+
 PERIODIC: list[Periodic] = [
     Periodic("platform.partition.maintain", "maintenance", daily_dhaka(time(2), "partitions")),
     Periodic("platform.retention.purge", "maintenance", hourly("retention")),

@@ -1,6 +1,42 @@
 {
   "components": {
     "schemas": {
+      "AssignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "assignee_id": {
+            "format": "uuid",
+            "title": "Assignee Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "review",
+              "verify",
+              "tiebreak"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "question_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Question Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question_ids",
+          "assignee_id",
+          "kind"
+        ],
+        "title": "AssignIn",
+        "type": "object"
+      },
       "AuditEntryOut": {
         "properties": {
           "action": {
@@ -291,6 +327,63 @@
         "title": "ConsentState",
         "type": "object"
       },
+      "ContentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OptionIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "stimulus": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stimulus"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ContentIn",
+        "type": "object"
+      },
       "DeletionOut": {
         "properties": {
           "confirmation_code": {
@@ -439,6 +532,34 @@
           "items"
         ],
         "title": "DistrictsOut",
+        "type": "object"
+      },
+      "DraftIn": {
+        "additionalProperties": false,
+        "description": "Editor autosave. ``payload`` has the version shape but may be incomplete.",
+        "properties": {
+          "base_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Updated At"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "payload"
+        ],
+        "title": "DraftIn",
         "type": "object"
       },
       "EnrolmentIn": {
@@ -1226,6 +1347,26 @@
         "title": "NeedsProfileOut",
         "type": "object"
       },
+      "NewVersionIn": {
+        "additionalProperties": false,
+        "description": "Without ``payload``, the caller's editor draft is used; without either, the newest\npublished or retired version is copied forward.",
+        "properties": {
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          }
+        },
+        "title": "NewVersionIn",
+        "type": "object"
+      },
       "NodeDetailOut": {
         "properties": {
           "ancestors": {
@@ -1749,6 +1890,44 @@
           }
         },
         "title": "NotePatch",
+        "type": "object"
+      },
+      "OptionIn": {
+        "additionalProperties": false,
+        "description": "``column`` is only for matching: ``left`` items are keys of the pairs, ``right`` values.",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "label": {
+            "pattern": "^[a-z0-9ঀ-৿]{1,8}$",
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "OptionIn",
         "type": "object"
       },
       "OtpSendIn": {
@@ -2349,6 +2528,55 @@
         "title": "PresignOut",
         "type": "object"
       },
+      "PreviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "default": "mobile",
+            "enum": [
+              "mobile",
+              "desktop"
+            ],
+            "title": "Device",
+            "type": "string"
+          },
+          "lang": {
+            "default": "bn",
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          },
+          "question_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Version Id"
+          }
+        },
+        "title": "PreviewIn",
+        "type": "object"
+      },
       "PrivacyIn": {
         "additionalProperties": false,
         "properties": {
@@ -2717,6 +2945,77 @@
         "title": "ProfileOut",
         "type": "object"
       },
+      "QuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "node_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "primary_node_id": {
+            "format": "uuid",
+            "title": "Primary Node Id",
+            "type": "string"
+          },
+          "rights_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rights Note"
+          },
+          "source_rights": {
+            "enum": [
+              "own",
+              "licensed",
+              "public_board",
+              "unknown"
+            ],
+            "title": "Source Rights",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "mcq_single",
+              "mcq_multi_statement",
+              "mcq_stimulus",
+              "cq",
+              "short",
+              "essay",
+              "fill_in",
+              "true_false",
+              "matching",
+              "numeric"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/app__modules__qb__contracts__authoring__VersionIn"
+          }
+        },
+        "required": [
+          "type",
+          "source_rights",
+          "node_ids",
+          "primary_node_id",
+          "version"
+        ],
+        "title": "QuestionIn",
+        "type": "object"
+      },
       "RefreshIn": {
         "additionalProperties": false,
         "properties": {
@@ -3080,6 +3379,22 @@
         "title": "RestrictionOut",
         "type": "object"
       },
+      "RetireIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RetireIn",
+        "type": "object"
+      },
       "RoleGrantIn": {
         "additionalProperties": false,
         "properties": {
@@ -3195,6 +3510,55 @@
           "granted_at"
         ],
         "title": "RoleGrantOut",
+        "type": "object"
+      },
+      "RubricIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description_bn": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Description Bn",
+            "type": "string"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Marks"
+          },
+          "ordinal": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Ordinal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ordinal",
+          "description_bn",
+          "marks"
+        ],
+        "title": "RubricIn",
         "type": "object"
       },
       "RuntimeConfigIn": {
@@ -3460,6 +3824,123 @@
         "title": "SocialSignInIn",
         "type": "object"
       },
+      "SourceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bcs_no": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bcs No"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "exam_name": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "admission",
+                  "job",
+                  "school",
+                  "textbook_exercise",
+                  "model_test",
+                  "original"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "school": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "university": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "SourceIn",
+        "type": "object"
+      },
       "StepUpIn": {
         "additionalProperties": false,
         "properties": {
@@ -3529,6 +4010,140 @@
           "action"
         ],
         "title": "StepUpSendIn",
+        "type": "object"
+      },
+      "SubmitIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "question_version_id": {
+            "format": "uuid",
+            "title": "Question Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_version_id"
+        ],
+        "title": "SubmitIn",
+        "type": "object"
+      },
+      "SubpartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bloom_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "knowledge",
+                  "comprehension",
+                  "application",
+                  "higher_ability"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom Level"
+          },
+          "label": {
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Marks"
+          },
+          "model_answer_bn": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Answer Bn"
+          },
+          "model_answer_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Answer En"
+          },
+          "ordinal": {
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "prompt_bn": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Prompt Bn",
+            "type": "string"
+          },
+          "prompt_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt En"
+          },
+          "rubric": {
+            "items": {
+              "$ref": "#/components/schemas/RubricIn"
+            },
+            "maxItems": 20,
+            "title": "Rubric",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "ordinal",
+          "marks",
+          "prompt_bn"
+        ],
+        "title": "SubpartIn",
         "type": "object"
       },
       "TermIn": {
@@ -4107,38 +4722,32 @@
         "title": "ValidationError",
         "type": "object"
       },
-      "VersionIn": {
+      "VerifyIn": {
         "additionalProperties": false,
+        "description": "``entered_key`` is typed per question type; CQ, short and essay send\n``{\"confirm\": true}``.",
         "properties": {
-          "copy_from_version_id": {
+          "entered_key": {
+            "additionalProperties": true,
+            "title": "Entered Key",
+            "type": "object"
+          },
+          "note": {
             "anyOf": [
               {
-                "format": "uuid",
+                "maxLength": 2000,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Copy From Version Id"
-          },
-          "track_id": {
-            "format": "uuid",
-            "title": "Track Id",
-            "type": "string"
-          },
-          "year": {
-            "maximum": 2045.0,
-            "minimum": 2020.0,
-            "title": "Year",
-            "type": "integer"
+            "title": "Note"
           }
         },
         "required": [
-          "track_id",
-          "year"
+          "entered_key"
         ],
-        "title": "VersionIn",
+        "title": "VerifyIn",
         "type": "object"
       },
       "VersionOut": {
@@ -4222,6 +4831,166 @@
         ],
         "title": "VersionsOut",
         "type": "object"
+      },
+      "app__modules__qb__contracts__authoring__VersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_key": {
+            "additionalProperties": true,
+            "title": "Answer Key",
+            "type": "object"
+          },
+          "bloom_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "knowledge",
+                  "comprehension",
+                  "application",
+                  "higher_ability"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom Level"
+          },
+          "concept_note_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Note Id"
+          },
+          "content": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContentIn"
+            },
+            "minProperties": 1,
+            "propertyNames": {
+              "enum": [
+                "bn",
+                "en"
+              ]
+            },
+            "title": "Content",
+            "type": "object"
+          },
+          "difficulty_author": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty Author"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Marks"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceIn"
+          },
+          "subparts": {
+            "items": {
+              "$ref": "#/components/schemas/SubpartIn"
+            },
+            "maxItems": 6,
+            "title": "Subparts",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Tags",
+            "type": "array"
+          },
+          "time_estimate_s": {
+            "default": 60,
+            "maximum": 7200.0,
+            "minimum": 5.0,
+            "title": "Time Estimate S",
+            "type": "integer"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^https://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          }
+        },
+        "required": [
+          "answer_key",
+          "content"
+        ],
+        "title": "VersionIn",
+        "type": "object"
+      },
+      "app__modules__tax__internal__schemas__admin__VersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "copy_from_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy From Version Id"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          },
+          "year": {
+            "maximum": 2045.0,
+            "minimum": 2020.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "track_id",
+          "year"
+        ],
+        "title": "VersionIn",
+        "type": "object"
       }
     }
   },
@@ -4272,6 +5041,165 @@
         "summary": "Readyz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/admin/assignments": {
+      "get": {
+        "operationId": "my_assignments_v1_admin_assignments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "review",
+                    "verify",
+                    "tiebreak",
+                    "error_triage",
+                    "ai_review"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "in_progress",
+                "done",
+                "escalated",
+                "cancelled"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response My Assignments V1 Admin Assignments Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Assignments",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "assign_v1_admin_assignments_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -5302,6 +6230,549 @@
         ]
       }
     },
+    "/v1/admin/question-versions/{version_id}/verifications": {
+      "post": {
+        "operationId": "create_verification_v1_admin_question_versions__version_id__verifications_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Verification",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/question-versions/{version_id}:publish": {
+      "post": {
+        "operationId": "publish_version_v1_admin_question_versions__version_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Version",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/question-versions/{version_id}:retire": {
+      "post": {
+        "operationId": "retire_version_v1_admin_question_versions__version_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Version",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions": {
+      "post": {
+        "operationId": "create_question_v1_admin_questions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Question",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}": {
+      "get": {
+        "operationId": "get_question_v1_admin_questions__question_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Question V1 Admin Questions  Question Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Question",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}/draft": {
+      "put": {
+        "operationId": "save_draft_v1_admin_questions__question_id__draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Draft V1 Admin Questions  Question Id  Draft Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}/versions": {
+      "post": {
+        "operationId": "create_version_v1_admin_questions__question_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Version",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}:preview": {
+      "post": {
+        "operationId": "preview_v1_admin_questions__question_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview V1 Admin Questions  Question Id  Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/questions/{question_id}:submit-review": {
+      "post": {
+        "operationId": "submit_review_v1_admin_questions__question_id__submit_review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Review",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/role-grants": {
       "post": {
         "operationId": "create_grant_v1_admin_role_grants_post",
@@ -5457,7 +6928,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VersionIn"
+                "$ref": "#/components/schemas/app__modules__tax__internal__schemas__admin__VersionIn"
               }
             }
           },

@@ -89,3 +89,85 @@ Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 1–4 are in
       Docker Desktop.
   - CI's test job and `scripts/check.sh` install Node 20 deps and run the CLI's `node --test`
     suite before pytest.
+
+## Step 6: CMS workflow (`b02_10`)
+
+- **Ownership:** CMS owns the workflow tables (`cms.workflow_events`, `key_verifications`,
+  `review_assignments`, `editor_drafts`) and every check. QB owns the question rows: CMS
+  moves them only with `qb.set_status(session, version_id, to, now=)` inside its own
+  transaction.
+  - QB emits `question.published`, `question.corrected` and `question.retired` from
+    `set_status`, because QB owns those payload contracts and the rows they describe.
+  - `set_status` also requests a render on `in_review` and `published`, and forgets cached
+    versions on publish and retire.
+- **Module edges:** `cms = ["qb", "tax", "ops", "nfr", "auth"]`.
+  - `auth` gains `list_users_with_permission(session, permission)`, which returns
+    `StaffGrantDTO` rows.
+  - It leaves out super admins: they hold everything through the bypass, and the automatic
+    queue should not route ordinary work to them. A super admin can still be assigned by hand
+    or act on a pooled assignment.
+- **Locking:** always the question row first, then the version (`qb.version_state(...,
+  lock=True)`), so verify, publish, retire and new-version cannot deadlock each other.
+- **Route permissions:** `staff_permission(p, any_scope=True)` accepts a grant for `p` in any
+  scope. The CMS service then checks that the scope covers the question's primary node
+  (`cms/internal/services/scope.py`).
+  - Subject scope uses `tax.is_descendant`; track scope uses the node's track.
+  - Tenant and batch scopes cover no bank content.
+  - The default `staff_permission(p)` still needs a global grant, as before.
+- **Blind read:** a verifier who may still enter the key gets the version without
+  `answer_key`, `explanation` or `rendered_explanation`. That means an open verify or
+  tie-break assignment of theirs, or a pooled one their grant covers, with no entry of theirs
+  yet.
+  - The explanation is hidden too (06 hides only the key), because an explanation usually
+    states the answer.
+  - CQ, short and essay have no automatic key. Their verifiers must see the model answers and
+    rubric to confirm them, so nothing is hidden for those types.
+  - `:preview` follows the same rule for a stored version.
+- **Written types:** the verifier sends `{"confirm": true}`. Two confirmations from different
+  people set `verified`; after the first, the next `verify` assignment opens and the result
+  is `awaiting_confirmation`. That result value is not in 06's list.
+- **Tie-break:** a verifier mismatch opens a `tiebreak` assignment for a third person,
+  excluding the author and earlier verifiers.
+  - If the tie-break matches the author, the version is verified.
+  - Otherwise it goes back to `draft`, with a note saying whether the tie-break agreed with
+    the verifier or with neither.
+  - Leaving review cancels the question's remaining open verify and tie-break assignments.
+- **Assignments:**
+  - The SLA is 72 hours; 06 gives no figure.
+  - Selection takes the fewest open assignments, then the one last assigned longest ago, then
+    the user id, which works as a round robin.
+  - With nobody eligible, the assignment is pooled (no assignee) and
+    `cms.assignment_unassigned` tells the leads.
+  - `POST /v1/admin/assignments` (lead) accepts kinds `review`, `verify` and `tiebreak` in
+    this step. Error triage arrives with step 9. It cancels the open assignment of the same
+    kind and replaces it.
+  - The `review_assignments` queue index is `(subject_node_id, status, due_at)`, following
+    01, not 06's `(subject_node_id, status, kind)`, because the queues sort by due date.
+- **Rebalance job:** `cms.assignments.rebalance` runs every 15 minutes on `maintenance`.
+  - It needs a new NFR slot helper, `nfr.every_minutes(n, prefix)`.
+  - It moves open assignments untouched for 72 hours, and pooled ones, to the least-loaded
+    other eligible person. With nobody else eligible, it leaves them as they are.
+  - It cancels assignments whose question has no open version.
+- **The verify race (06 §F.1):** 06 says both entries are recorded and one transition happens.
+  That cannot hold together with 01's unique open `(question_id, kind)` assignment and 06's
+  rule that a verifier without an assignment gets 403, since only one verifier can hold the
+  assignment.
+  - `tests/concurrency/test_cms_races.py` races two eligible verifiers on one pooled
+    assignment.
+  - Exactly one entry is written and one transition happens. The other caller gets 409
+    (already verified) or 403, and the final status is deterministic.
+  - A second test races two publishers: one gets 200 and the other 409.
+- **Drafts:** autosave (`PUT …/draft`) is optimistic on `base_updated_at` (409
+  `version_conflict`) and capped at 256 KB.
+  - Autosaves are not audited, because drafts are private scratch space. The version created
+    from a draft is audited.
+  - `POST …/versions` uses the body's payload, else the caller's draft, else copies forward.
+    It deletes the draft it used.
+- **Coverage:** `status.py`, `transitions.py`, `verify.py` and `publish.py` are on the 95%
+  critical-coverage list.
+- **Open questions:**
+  - A version sent back to `draft` by a tie-break cannot be edited in place: there is no
+    update-version route in 06, and a new version is refused while an open one exists.
+    Proposal: allow `POST …/versions` to replace a `draft` version that has verifications.
+  - Retiring the published version while a v2 that supersedes it is in review leaves that v2
+    unpublishable (409 `supersede_mismatch`) until it is rewritten.

@@ -8,6 +8,9 @@ call runs in the caller's session and transaction.
 - **Authoring:** ``create_question`` (v1, draft) and ``new_version`` (CMS and imports).
 - **Reads:** ``get_versions`` (frozen DTOs, no key unless asked, cached once selectable) and
   ``get_selectable_versions`` (candidates for PRAC and EXAM).
+- **Workflow (CMS):** ``version_state`` (optionally locked), ``set_status`` (applies a checked
+  transition and emits its events), ``check_submittable``, ``question_summary`` and
+  ``open_version_ids``.
 - **Rendering:** ``request_render`` (CMS, at submit and publish) feeds the ``qb.render``
   consumer, registered when this package is imported; ``preview`` renders synchronously.
 """
@@ -31,6 +34,7 @@ from app.modules.qb.contracts.question_types import (
 from app.modules.qb.contracts.scoring import Score
 from app.modules.qb.contracts.selection import Candidate, SelectableFilter
 from app.modules.qb.contracts.versions import CreatedVersion, QuestionVersionDTO
+from app.modules.qb.contracts.workflow import QuestionSummary, VersionState, VersionSummary
 from app.modules.qb.internal.render import render_job  # noqa: F401 - registers the consumer
 from app.modules.qb.internal.services.authoring import create_question, new_version
 from app.modules.qb.internal.services.key_compare import keys_equal
@@ -42,6 +46,12 @@ from app.modules.qb.internal.services.read import (
 )
 from app.modules.qb.internal.services.render_requests import request_render
 from app.modules.qb.internal.services.scoring import score_response
+from app.modules.qb.internal.services.status import set_status, version_state
+from app.modules.qb.internal.services.workflow_read import (
+    check_submittable,
+    open_version_ids,
+    question_summary,
+)
 
 CODE = "QB"
 SCHEMA = "qbank"
@@ -57,24 +67,32 @@ __all__ = [
     "Candidate",
     "CreatedVersion",
     "QuestionIn",
+    "QuestionSummary",
     "QuestionType",
     "QuestionVersionDTO",
     "Response",
     "Score",
     "SelectableFilter",
     "VersionIn",
+    "VersionState",
+    "VersionSummary",
+    "check_submittable",
     "create_question",
     "forget_versions",
     "get_selectable_versions",
     "get_versions",
     "keys_equal",
     "new_version",
+    "open_version_ids",
     "parse_key",
     "parse_response",
     "preview",
+    "question_summary",
     "request_render",
     "routers",
     "score_response",
+    "set_status",
+    "version_state",
 ]
 
 

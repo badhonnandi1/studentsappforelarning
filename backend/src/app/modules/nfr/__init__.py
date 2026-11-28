@@ -34,6 +34,7 @@ from app.modules.nfr.internal.services.runtime_config import (
 from app.modules.nfr.internal.services.scheduler import (
     Periodic,
     daily_dhaka,
+    every_minutes,
     hourly,
     periodic_kinds,
     register_periodic,
@@ -55,6 +56,7 @@ __all__ = [
     "consumer",
     "daily_dhaka",
     "enqueue",
+    "every_minutes",
     "get_runtime_flag",
     "hourly",
     "idempotent",

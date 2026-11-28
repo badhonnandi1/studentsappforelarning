@@ -26,6 +26,7 @@ async def get(session: AsyncSession, question_id: uuid.UUID) -> Question | None:
 
 async def lock(session: AsyncSession, question_id: uuid.UUID) -> Question | None:
     stmt = select(Question).where(Question.id == question_id).with_for_update()
+    stmt = stmt.execution_options(populate_existing=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -35,6 +36,7 @@ async def get_version(session: AsyncSession, version_id: uuid.UUID) -> QuestionV
 
 async def lock_version(session: AsyncSession, version_id: uuid.UUID) -> QuestionVersion | None:
     stmt = select(QuestionVersion).where(QuestionVersion.id == version_id).with_for_update()
+    stmt = stmt.execution_options(populate_existing=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 

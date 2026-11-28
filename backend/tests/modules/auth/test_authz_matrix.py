@@ -66,6 +66,15 @@ ROUTES: dict[str, Kind] = {
     "POST /v1/admin/nodes": S, "PATCH /v1/admin/nodes/{node_id}": S,
     "POST /v1/admin/papers": S, "PATCH /v1/admin/papers/{paper_id}": S,
     "POST /v1/admin/concept-notes": S, "PATCH /v1/admin/concept-notes/{note_id}": S,
+    "POST /v1/admin/questions": S, "GET /v1/admin/questions/{question_id}": S,
+    "PUT /v1/admin/questions/{question_id}/draft": S,
+    "POST /v1/admin/questions/{question_id}/versions": S,
+    "POST /v1/admin/questions/{question_id}:preview": S,
+    "POST /v1/admin/questions/{question_id}:submit-review": S,
+    "POST /v1/admin/question-versions/{version_id}/verifications": S,
+    "POST /v1/admin/question-versions/{version_id}:publish": S,
+    "POST /v1/admin/question-versions/{version_id}:retire": S,
+    "GET /v1/admin/assignments": S, "POST /v1/admin/assignments": S,
 }  # fmt: skip
 PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key": "kill.tutor",
           "purpose": "profile_photo", "grant_id": str(uuid.uuid4()),
@@ -73,7 +82,7 @@ PARAMS = {"provider": "google", "code": "abc123", "version": "2026-11-v1", "key"
           "term_id": str(uuid.uuid4()), "track_id": str(uuid.uuid4()),
           "version_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4()), "year": "2027",
           "enrolment_id": str(uuid.uuid4()), "paper_id": str(uuid.uuid4()),
-          "note_id": str(uuid.uuid4())}  # fmt: skip
+          "note_id": str(uuid.uuid4()), "question_id": str(uuid.uuid4())}  # fmt: skip
 # A 403 with one of these codes comes from a check after the auth gate, so the gate passed.
 AFTER_GATE = frozenset({"step_up_required", "phone_required"})
 

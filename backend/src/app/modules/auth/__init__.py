@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.modules.auth.contracts.dto import EnrolmentDTO
+from app.modules.auth.contracts.dto import EnrolmentDTO, StaffGrantDTO
 from app.modules.auth.internal.services.enrolments import get_active_enrolments
+from app.modules.auth.internal.services.staff_lookup import list_users_with_permission
 
 CODE = "AUTH"
 SCHEMA = "identity"
@@ -14,8 +15,10 @@ __all__ = [
     "CODE",
     "SCHEMA",
     "EnrolmentDTO",
+    "StaffGrantDTO",
     "get_active_enrolments",
     "job_handlers",
+    "list_users_with_permission",
     "periodic_jobs",
     "routers",
     "startup",

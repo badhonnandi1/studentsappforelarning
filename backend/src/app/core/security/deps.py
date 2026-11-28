@@ -56,13 +56,22 @@ async def admin_actor(request: Request, clock: Annotated[Clock, Depends(get_cloc
     return actor
 
 
-def staff_permission(permission: str) -> Callable[..., Awaitable[Actor]]:
+def staff_permission(
+    permission: str, *, any_scope: bool = False
+) -> Callable[..., Awaitable[Actor]]:
     """``Depends(staff_permission("audit.read"))``: an SSO admin actor holding the permission,
-    rate-limited on the admin tier per user."""
+    rate-limited on the admin tier per user.
+
+    ``any_scope=True`` accepts a grant in any scope (a subject or a track, not only global);
+    the service then checks that the scope covers the resource (CMS, 06 §C.4).
+    """
 
     async def dependency(actor: Annotated[Actor, Depends(admin_actor)]) -> Actor:
         await enforce("admin", {"user": str(actor.user_id)})
-        require(actor, permission)
+        if not any_scope:
+            require(actor, permission)
+        elif not actor.is_super_admin and all(g.permission != permission for g in actor.grants):
+            raise ForbiddenError("You do not have permission for this action")
         return actor
 
     return dependency
