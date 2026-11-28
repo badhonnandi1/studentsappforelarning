@@ -60,7 +60,9 @@ def test_segments(text: str, parts: int) -> None:
 
 
 async def test_seeded_templates_fit_two_segments(session: AsyncSession) -> None:
-    rows = (await session.execute(select(Template))).scalars().all()
+    rows = (
+        (await session.execute(select(Template).where(Template.channel == "sms"))).scalars().all()
+    )
     assert {(r.code, r.lang) for r in rows} >= {("auth.otp", "bn"), ("auth.guardian_otp", "en")}
     for row in rows:
         assert segments(render(row.body, {"code": "123456"}, row.lang)) <= 2, row.code

@@ -64,16 +64,18 @@ def routers() -> list[Any]:
 
 
 def startup() -> None:
-    """Register the DB-backed grants loader used by ``can``/``require`` (R-03), and the session
-    revoker COM uses when it bans a user."""
+    """Register the DB-backed grants loader used by ``can``/``require`` (R-03), the session
+    revoker COM uses when it bans a user, and PLAN's recipient loader."""
     from app.core.db import sessionmaker
     from app.core.security.actor import set_grants_loader
-    from app.modules import com
+    from app.modules import com, plan
     from app.modules.auth.internal.services.rbac import make_grants_loader
+    from app.modules.auth.internal.services.recipients import load_recipients
     from app.modules.auth.internal.services.sessions import BanRevoker
 
     set_grants_loader(make_grants_loader(lambda: sessionmaker()()))
     com.set_session_revoker(BanRevoker())
+    plan.set_recipient_loader(load_recipients)
 
 
 def job_handlers() -> dict[str, Any]:

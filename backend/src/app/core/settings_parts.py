@@ -110,3 +110,6 @@ class PracticeSettings(BaseSettings):
     """Practice answers (07 §C.3). The window is 6 h at P0 and 72 h when OFF-03 packs ship."""
 
     prac_effective_window_h: int = Field(default=6, ge=1, le=72)
+    push_backend: Literal["fake", "fcm"] = "fake"  # 07 §C.12
+    fcm_project_id: str = ""
+    fcm_credentials: SecretStr = SecretStr("")  # the service-account JSON

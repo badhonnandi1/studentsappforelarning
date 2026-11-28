@@ -56,6 +56,8 @@ async def test_default_list_skips_missing_tables(session: AsyncSession) -> None:
         "platform.processed_events",
         "ops.audit_log",
         "notify.sms_messages",
+        "notify.notifications",
+        "notify.deliveries",
     }
     assert report["ops.audit_log"]["dropped"] == 0  # never dropped by maintenance (D4)
 

@@ -21,10 +21,11 @@ from app.core.security.actor import Grant
 from app.core.security.jwt import token_keys
 from app.core.settings import Settings
 from app.core.storage import get_storage
-from app.modules import com
+from app.modules import com, plan
 from app.modules.auth.internal.models import User
 from app.modules.auth.internal.schemas.auth import DeviceInfo
 from app.modules.auth.internal.services import sign_in
+from app.modules.auth.internal.services.recipients import load_recipients
 from app.modules.auth.internal.services.sessions import BanRevoker
 from app.modules.registry import all_routers
 from tests.modules.auth.conftest import uploads_storage
@@ -57,10 +58,12 @@ async def wired() -> AsyncIterator[None]:
     await crypto.init_crypto(Settings(_env_file=None))
     actor_mod.set_grants_loader(grants)
     com.set_session_revoker(BanRevoker())
+    plan.set_recipient_loader(load_recipients)
     ensure_keys()
     yield
     actor_mod.set_grants_loader(None)
     com.set_session_revoker(None)
+    plan.set_recipient_loader(None)
 
 
 @pytest.fixture

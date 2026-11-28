@@ -36,6 +36,8 @@ PARTITIONS: tuple[PartitionSpec, ...] = (
     # SQL function refuses anything younger than 36 months regardless.
     PartitionSpec("ops.audit_log", "month", 3, retain=36, droppable=False),
     PartitionSpec("notify.sms_messages", "month", 3, retain=24, droppable=True),
+    PartitionSpec("notify.notifications", "month", 3, retain=6, droppable=True),  # 01: 6 months
+    PartitionSpec("notify.deliveries", "month", 3, retain=3, droppable=True),  # 01: 3 months
 )
 
 

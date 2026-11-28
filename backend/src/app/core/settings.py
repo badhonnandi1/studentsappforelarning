@@ -109,6 +109,10 @@ def deploy_problems(s: Settings) -> list[str]:
         problems.append("STAFF_OIDC_ALLOWED_DOMAINS and _REDIRECT_URIS are required")
     if s.sms_backend == "http" and not (s.sms_api_url and s.sms_api_key.get_secret_value()):
         problems.append("SMS_API_URL and SMS_API_KEY are required for the http backend")
+    if s.push_backend == "fake":
+        problems.append("PUSH_BACKEND must be fcm")
+    if s.push_backend == "fcm" and not (s.fcm_project_id and s.fcm_credentials.get_secret_value()):
+        problems.append("FCM_PROJECT_ID and FCM_CREDENTIALS are required for the fcm backend")
     return problems
 
 

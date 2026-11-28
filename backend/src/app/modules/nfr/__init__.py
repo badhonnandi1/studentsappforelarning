@@ -15,6 +15,7 @@ from app.modules.nfr.internal.search.query import search_questions
 from app.modules.nfr.internal.services.consumer import consumer
 from app.modules.nfr.internal.services.enqueue import enqueue
 from app.modules.nfr.internal.services.idempotency import Idem, idempotent
+from app.modules.nfr.internal.services.once import claim_once
 from app.modules.nfr.internal.services.process import (
     RelayTarget,
     missing_handlers,
@@ -60,6 +61,7 @@ __all__ = [
     "SearchFilter",
     "SearchHit",
     "SearchPage",
+    "claim_once",
     "consumer",
     "daily_dhaka",
     "enqueue",

@@ -18,6 +18,9 @@ def safe_prod(**overrides: Any) -> dict[str, Any]:
         "sms_backend": "http",
         "sms_api_url": "https://sms.example.com",
         "sms_api_key": KEY,
+        "push_backend": "fcm",
+        "fcm_project_id": "demo",
+        "fcm_credentials": "{}",
         "kms_backend": "aws",
         "otp_hash_key": KEY,
         "pii_hash_keys": dict.fromkeys(("phone", "email", "ip", "device"), KEY),
@@ -72,6 +75,8 @@ def test_safe_prod_config_loads() -> None:
         ({"jwt_active_kid": "missing"}, "JWT_ACTIVE_KID"),
         ({"sms_api_key": ""}, "SMS_API_URL"),
         ({"pii_active_data_key": "nope"}, "PII_ACTIVE_DATA_KEY"),
+        ({"push_backend": "fake"}, "PUSH_BACKEND"),
+        ({"fcm_credentials": ""}, "FCM_CREDENTIALS"),
     ],
 )
 def test_prod_refuses_unsafe(override: dict[str, Any], message: str) -> None:

@@ -367,3 +367,64 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - Audited as `gam.boards.rebuild`.
 - **Seeding:** in tests, staff hold `gam.review` and `gam.rules`. The real seeding is in
   b03_13 (step 14).
+
+### Step 9 (part 1): inbox, push and preferences
+
+- **Module edges:** PLAN keeps its edges (`nfr`, `ops`). AUTH, PAY, EXAM and PAR import PLAN,
+  and GAM and PRAC will too, so PLAN cannot import them back. Locale and minor status come
+  from a `RecipientLoader` (`plan.contracts.recipients`) that AUTH registers at startup, the
+  same pattern as the grants loader. It returns locale and `is_minor` only, never a phone
+  number or a name.
+- **Templates:** an inbox template's first line is the title and the rest is the body, so
+  `templates` keeps one `body` column (01). `notify` renders both languages into
+  `title_bn/en` and `body_bn/en`. The inbox follows `Accept-Language` and the push follows
+  the recipient's locale. b03_11 seeds `gam.streak_at_risk`, `prac.correction` and
+  `plan.generic` in bn and en.
+- **Dedupe:** the dedupe key goes through `processed_events`, as 01 and 07 say, via a new
+  NFR public function `nfr.claim_once(session, scope, key, now)`.
+  - Its `event_id` is UUIDv5 of `{user_id}:{dedupe_key}`, under consumer
+    `once:plan.notify`.
+  - That table's key includes its daily partition date, so a claim holds for the UTC day.
+    Keys that can repeat across days include the date (`remind:{user}:{date}`).
+- **Delivery:** `notify` writes the inbox row and enqueues `plan.push.deliver` (queue
+  `notify`) in the caller's transaction. No `notification.created` event is published,
+  because its only consumer is this job in the same module.
+  - The job locks the notice row, so concurrent runs of one notice never double-send.
+  - It reads preferences and quiet hours when it runs, writes one `deliveries` row per
+    token, and skips tokens that already have a final row.
+  - A retryable failure (429, 5xx, network, open breaker) leaves the row `pending` and
+    re-enqueues the job with backoff of 1, 2, 4 and 8 minutes. After 5 rounds the row is
+    `failed`.
+  - The job never raises: raising would roll back the rows of tokens that were already sent.
+  - `suppressed_quiet_hours` is not used, because a held push is a later job, not a row.
+- **Quiet hours:**
+  - Minors: non-critical pushes are held from 22:00 to 07:00 Dhaka. Their own quiet hours
+    also apply, and they cannot turn the hold off.
+  - Everyone: the 01 default of 22:00–07:00 applies to adults too, until they change it.
+    `quiet_start/quiet_end: null` turns quiet hours off (stored as equal times). Setting
+    only one of the two is a 422.
+  - Windows can chain: 21:00–23:00 followed by the minor hold releases at 07:00.
+  - `is_critical` bypasses quiet hours but not `push_enabled: false`.
+- **Categories:**
+  - The API toggles `streak`, `exam`, `results`, `content` and `payment` map to the stored
+    categories, with `results` covering `result` and `correction`.
+  - `payment` and every category without a toggle (`system` carries security notices) are
+    always on. `payment: false` is a 422 `category_always_on`.
+  - Opt-outs and `push_enabled` affect the push only. The inbox row, the record, is always
+    written.
+- **Push tokens:**
+  - `platform` android and web are both stored as `fcm` (01's CHECK is `fcm`/`apns`).
+  - The token is stored with `encrypt_field` and found by SHA-256. A token is a long random
+    value, so an unkeyed hash reveals nothing and no new PII hash key is needed.
+  - Registering a known token moves it to the caller, which matches 07's "an existing token
+    is reassigned".
+  - `DELETE` removes the row. Another user's token is a 404.
+- **FCM adapter:**
+  - It signs an RS256 service-account JWT with `FCM_CREDENTIALS`, the JSON stored as a
+    secret, and caches the access token until a minute before expiry.
+  - A 401 drops the token and retries once. `UNREGISTERED`/404 invalidates the token.
+  - 429 and 5xx are retried. Other 4xx responses are `failed`.
+  - The `fcm` circuit breaker guards the calls.
+  - `PUSH_BACKEND=fake` is refused in staging and prod, like `SMS_BACKEND`.
+- **Retention:** partition maintenance keeps `notifications` for 6 months and `deliveries`
+  for 3 (01).
