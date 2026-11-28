@@ -1,6 +1,141 @@
 {
   "components": {
     "schemas": {
+      "AnswerResult": {
+        "description": "Learn mode fills every field; Test mode returns only the receipt (``answer_id``,\n``duplicate``) until the session completes.",
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "answer_key": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Key"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "explanation_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation Html"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "is_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
+          },
+          "marks_awarded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks Awarded"
+          },
+          "question_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Version Id"
+          },
+          "reward_pending": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Pending"
+          },
+          "streak": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streak"
+          },
+          "xp_awarded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xp Awarded"
+          }
+        },
+        "required": [
+          "answer_id",
+          "duplicate"
+        ],
+        "title": "AnswerResult",
+        "type": "object"
+      },
       "AssignIn": {
         "additionalProperties": false,
         "properties": {
@@ -314,6 +449,38 @@
           "expires_at"
         ],
         "title": "ChallengeOut",
+        "type": "object"
+      },
+      "ClientClock": {
+        "additionalProperties": false,
+        "description": "Monotonic evidence: ms since the device last synced with the server, and that sync.",
+        "properties": {
+          "last_server_sync": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Server Sync"
+          },
+          "monotonic_since_sync_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monotonic Since Sync Ms"
+          }
+        },
+        "title": "ClientClock",
         "type": "object"
       },
       "ClientConfigOut": {
@@ -4554,6 +4721,65 @@
           "updated_at"
         ],
         "title": "RuntimeConfigOut",
+        "type": "object"
+      },
+      "SaveAnswerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientClock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "question_version_id": {
+            "format": "uuid",
+            "title": "Question Version Id",
+            "type": "string"
+          },
+          "response": {
+            "additionalProperties": true,
+            "title": "Response",
+            "type": "object"
+          },
+          "time_spent_ms": {
+            "maximum": 86400000.0,
+            "minimum": 0.0,
+            "title": "Time Spent Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_version_id",
+          "lang",
+          "response",
+          "time_spent_ms",
+          "answered_at"
+        ],
+        "title": "SaveAnswerRequest",
         "type": "object"
       },
       "SecondFactorOut": {
@@ -11208,6 +11434,86 @@
           }
         },
         "summary": "Get Session View",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/practice/sessions/{session_id}/answers": {
+      "post": {
+        "operationId": "save_answer_v1_practice_sessions__session_id__answers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            },
+            "description": "A replay"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Answer",
         "tags": [
           "practice"
         ]

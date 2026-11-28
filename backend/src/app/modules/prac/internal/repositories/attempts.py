@@ -1,0 +1,107 @@
+"""``attempt_answers`` reads and writes (01 §3.9). Every query names ``user_id``, so it touches
+one of the 64 partitions; the version scan for rescoring arrives in step 11."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.prac.internal.models import AttemptAnswer, ScoreAdjustment
+from app.modules.prac.internal.models.attempt import SELF_MARKED
+
+
+async def insert_answer(session: AsyncSession, values: dict[str, Any]) -> bool:
+    """``False`` when ``(user_id, id)`` is already stored (the replay path)."""
+    stmt = insert(AttemptAnswer).values(values).on_conflict_do_nothing(
+        index_elements=["user_id", "id"]).returning(AttemptAnswer.id)  # fmt: skip
+    return (await session.execute(stmt)).scalar_one_or_none() is not None
+
+
+async def get(
+    session: AsyncSession, user_id: uuid.UUID, answer_id: uuid.UUID
+) -> AttemptAnswer | None:
+    stmt = select(AttemptAnswer).where(AttemptAnswer.user_id == user_id,
+                                       AttemptAnswer.id == answer_id)  # fmt: skip
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def in_session(
+    session: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID
+) -> Sequence[AttemptAnswer]:
+    stmt = select(AttemptAnswer).where(AttemptAnswer.user_id == user_id,
+                                       AttemptAnswer.session_id == session_id)  # fmt: skip
+    return (await session.scalars(stmt.order_by(AttemptAnswer.received_at, AttemptAnswer.id))).all()
+
+
+async def answered_in_session(
+    session: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID, version_id: uuid.UUID
+) -> bool:
+    stmt = select(AttemptAnswer.id).where(
+        AttemptAnswer.user_id == user_id, AttemptAnswer.session_id == session_id,
+        AttemptAnswer.question_version_id == version_id).limit(1)  # fmt: skip
+    return await session.scalar(stmt) is not None
+
+
+@dataclass(frozen=True)
+class Scored:
+    """One answer as projections see it: the latest adjustment wins over ``is_correct``."""
+
+    answer_id: uuid.UUID
+    effective_at: datetime
+    correct: bool | None  # None: skipped (counts as wrong)
+
+
+async def scored_for_question(
+    session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
+) -> list[Scored]:
+    """In ``effective_at``, ``received_at``, ``id`` order; written answers still waiting for
+    their self-mark are left out (they have no score yet)."""
+    a = AttemptAnswer
+    latest = (
+        select(ScoreAdjustment.new_is_correct)
+        .where(ScoreAdjustment.user_id == a.user_id, ScoreAdjustment.answer_id == a.id)
+        .order_by(ScoreAdjustment.created_at.desc()).limit(1)
+        .correlate(a).scalar_subquery()
+    )  # fmt: skip
+    adjusted = (
+        select(func.count())
+        .where(ScoreAdjustment.user_id == a.user_id, ScoreAdjustment.answer_id == a.id)
+        .correlate(a)
+    )
+    pending = (a.scoring_source == "self") & (a.flags.op("&")(SELF_MARKED) == 0)
+    stmt = (
+        select(a.id, a.effective_at, a.is_correct, latest, adjusted.scalar_subquery())
+        .where(a.user_id == user_id, a.question_id == question_id, ~pending)
+        .order_by(a.effective_at, a.received_at, a.id)
+    )  # fmt: skip
+    return [Scored(i, at, adj if n else correct)
+            for i, at, correct, adj, n in (await session.execute(stmt)).all()]  # fmt: skip
+
+
+async def last_attempts(
+    session: AsyncSession, user_id: uuid.UUID, question_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, datetime]:
+    if not question_ids:
+        return {}
+    stmt = (
+        select(AttemptAnswer.question_id, func.max(AttemptAnswer.effective_at))
+        .where(AttemptAnswer.user_id == user_id,
+               AttemptAnswer.question_id.in_(list(question_ids)))
+        .group_by(AttemptAnswer.question_id)
+    )  # fmt: skip
+    rows: list[tuple[uuid.UUID, datetime]] = [(q, at) for q, at in await session.execute(stmt)]
+    return dict(rows)
+
+
+async def count_days(session: AsyncSession, user_id: uuid.UUID, first: date, last: date) -> int:
+    """Answers whose effective Dhaka date is in ``[first, last]`` (the quota recount)."""
+    stmt = select(func.count()).where(AttemptAnswer.user_id == user_id,
+                                      AttemptAnswer.effective_dhaka_date.between(first, last))  # fmt: skip
+    return int(await session.scalar(stmt) or 0)

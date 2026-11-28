@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -15,8 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ids import uuid7
 from app.core.security.actor import Actor
 from app.modules.auth.internal.models import TrackEnrolment
+from app.modules.prac.contracts.answers import AnswerResult, SaveAnswerRequest
 from app.modules.prac.internal.schemas.sessions import StartSessionIn
-from app.modules.prac.internal.services import session_start
+from app.modules.prac.internal.services import answer_save, session_start
 from app.modules.qb.internal.models import Paper, PaperItem, PaperTrack
 from app.modules.tax.internal.models import TaxonomyNode
 from tests.modules.qb.conftest import Tree as QbTree
@@ -24,7 +26,7 @@ from tests.modules.qb.conftest import create, release, version
 from tests.modules.tax.conftest import NOW, add, make_track
 from tests.support.users import make_user
 
-__all__ = ["NOW", "Bank", "live", "make_paper", "start"]
+__all__ = ["NOW", "Bank", "answer", "body", "live", "make_bank", "make_paper", "start"]
 
 
 @dataclass
@@ -47,6 +49,10 @@ def curator() -> Actor:
 
 @pytest.fixture
 async def bank(session: AsyncSession, curator: Actor) -> Bank:
+    return await make_bank(session, curator)
+
+
+async def make_bank(session: AsyncSession, curator: Actor) -> Bank:
     built = await make_track(session, curator)
     v = built.version_id
     subject = await add(session, curator, v, "phy", "subject")
@@ -65,12 +71,12 @@ async def bank(session: AsyncSession, curator: Actor) -> Bank:
 
 
 async def live(session: AsyncSession, bank: Bank, node: uuid.UUID | None = None,
-               **fields: Any) -> tuple[uuid.UUID, uuid.UUID]:  # fmt: skip
+               qtype: str = "mcq_single", **fields: Any) -> tuple[uuid.UUID, uuid.UUID]:  # fmt: skip
     """A published, rendered and indexed MCQ on ``node`` (the free chapter by default):
     ``(question_id, question_version_id)``."""
     where = node or bank.free
     tree = QbTree(bank.version_id, bank.subject, where)
-    made = await create(session, bank.author, tree, version=version(**fields))
+    made = await create(session, bank.author, tree, qtype, version=version(qtype, **fields))
     await release(session, made.question_version_id)
     return made.question_id, made.question_version_id
 
@@ -101,3 +107,17 @@ async def start(session: AsyncSession, bank: Bank, kind: str, *, user: uuid.UUID
                                           "enrolment_id": str(bank.enrolment), "kind": kind,
                                           **fields})  # fmt: skip
     return await session_start.start(session, actor_for(user or bank.student), body, NOW, lite=lite)
+
+
+def body(version_id: uuid.UUID, selected: str | None = "ga", **over: Any) -> SaveAnswerRequest:
+    """An MCQ answer (``ga`` is the fixture key; ``None`` is a skip)."""
+    data = {"answer_id": str(uuid7()), "question_version_id": str(version_id), "lang": "bn",
+            "response": {"selected": [selected] if selected else []}, "time_spent_ms": 20_000,
+            "answered_at": NOW.isoformat(), **over}  # fmt: skip
+    return SaveAnswerRequest.model_validate(data)
+
+
+async def answer(session: AsyncSession, sid: Any, request: SaveAnswerRequest, *,
+                 user: uuid.UUID, now: datetime = NOW) -> AnswerResult:  # fmt: skip
+    return await answer_save.save(session, actor_for(user), uuid.UUID(str(sid)), request, now,
+                                  window=timedelta(hours=6))  # fmt: skip

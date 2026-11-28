@@ -58,3 +58,11 @@ async def items_of(session: AsyncSession, session_id: uuid.UUID) -> list[tuple[i
         .order_by(SessionItem.position)
     )
     return [(p, v) for p, v in (await session.execute(stmt)).all()]
+
+
+async def item_for(
+    session: AsyncSession, session_id: uuid.UUID, version_id: uuid.UUID
+) -> SessionItem | None:
+    stmt = select(SessionItem).where(SessionItem.session_id == session_id,
+                                     SessionItem.question_version_id == version_id)  # fmt: skip
+    return await session.scalar(stmt.limit(1))

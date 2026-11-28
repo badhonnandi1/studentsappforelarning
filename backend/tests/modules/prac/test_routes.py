@@ -69,3 +69,25 @@ async def test_kind_inputs_are_required(
     assert got.status_code == 422
     custom = {**body, "kind": "custom", "filters": {"node_ids": [str(uuid.uuid4())], "count": 4}}
     assert (await api.post("/v1/practice/sessions", json=custom, headers=me)).status_code == 422
+
+
+async def test_answer_route_new_replay_and_key_check(
+    api: httpx.AsyncClient, session: AsyncSession, clock: FrozenClock, bank: Bank, mine: uuid.UUID
+) -> None:
+    me = await _headers(session, clock, STUDENT)
+    start = {"client_session_id": str(uuid.uuid4()), "enrolment_id": str(mine), "kind": "chapter",
+             "node_id": str(bank.free)}  # fmt: skip
+    out = (await api.post("/v1/practice/sessions", json=start, headers=me)).json()
+    vid = out["items"][0]["question_version_id"]
+    answer = {"answer_id": str(uuid7()), "question_version_id": vid, "lang": "bn",
+              "response": {"selected": ["ga"]}, "time_spent_ms": 9000,
+              "answered_at": clock.now().isoformat()}  # fmt: skip
+    url = f"/v1/practice/sessions/{out['session_id']}/answers"
+    first = await api.post(url, json=answer, headers={**me, "Idempotency-Key": answer["answer_id"]})
+    assert first.status_code == 201, first.text
+    assert (first.json()["is_correct"], first.json()["xp_awarded"]) == (True, 0)
+    again = await api.post(url, json=answer, headers=me)
+    assert (again.status_code, again.json()["duplicate"]) == (200, True)
+    wrong_key = await api.post(url, json={**answer, "answer_id": str(uuid7())},
+                               headers={**me, "Idempotency-Key": str(uuid7())})  # fmt: skip
+    assert wrong_key.json()["error"]["code"] == "idempotency_mismatch"

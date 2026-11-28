@@ -83,6 +83,7 @@ ROUTES: dict[str, Kind] = {
     "GET /v1/products": P, "GET /v1/me/entitlements": U, "POST /v1/me/trials": U,
     "POST /v1/practice/sessions": U, "GET /v1/practice/sessions/{session_id}": U,
     "POST /v1/practice/sessions/{session_id}:abandon": U,
+    "POST /v1/practice/sessions/{session_id}/answers": U,
     "POST /v1/admin/products": S, "PATCH /v1/admin/products/{product_id}": S,
     "POST /v1/admin/quota-policies": S, "PATCH /v1/admin/quota-policies/{policy_id}": S,
 }  # fmt: skip

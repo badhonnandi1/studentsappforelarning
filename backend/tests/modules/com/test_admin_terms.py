@@ -23,7 +23,9 @@ async def add(client: httpx.AsyncClient, term: str, **body: str) -> httpx.Respon
 
 
 async def actions(session: AsyncSession) -> list[str]:
-    rows = (await session.execute(select(AuditLog.action).order_by(AuditLog.occurred_at))).all()
+    rows = (
+        await session.execute(select(AuditLog.action).order_by(AuditLog.occurred_at, AuditLog.id))
+    ).all()
     await session.commit()
     return [r[0] for r in rows]
 

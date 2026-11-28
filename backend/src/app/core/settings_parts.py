@@ -104,3 +104,9 @@ class ContentSettings(BaseSettings):
     cms_triage_sla_h: int = Field(default=24, ge=1, le=720)
     cms_resolve_sla_h: int = Field(default=72, ge=1, le=720)
     media_signed_url_ttl_s: int = Field(default=600, ge=60, le=3_600)
+
+
+class PracticeSettings(BaseSettings):
+    """Practice answers (07 §C.3). The window is 6 h at P0 and 72 h when OFF-03 packs ship."""
+
+    prac_effective_window_h: int = Field(default=6, ge=1, le=72)

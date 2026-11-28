@@ -25,7 +25,7 @@ from app.modules.registry import SCHEMAS, load_models
 load_models()
 config = context.config
 target_metadata = Base.metadata
-PARTITION_NAME = re.compile(r"_p\d{6,8}$")
+PARTITION_NAME = re.compile(r"_p(\d{2}|\d{6,8})$")  # hash (p00–p63) or range
 
 
 def database_url() -> str:

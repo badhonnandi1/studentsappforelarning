@@ -89,3 +89,55 @@ Companion to [`BUILD_03_REPORT.md`](BUILD_03_REPORT.md).
   refused.
 - **Not found, not forbidden:** another user's enrolment or session is 404 so ids do not leak.
 - **Abandon:** idempotent on an abandoned session; 409 `session_completed` on a completed one.
+
+## Step 3: attempts, effective time, notebook and answer save
+
+- **Hash partitions:** `migrations/helpers/partitions.py` gains `hash_partitions_sql` (children
+  `_p00`…`_p63`), and the metadata check's partition-name pattern accepts two digits as well as
+  the range dates.
+- **Answers are append-only for the app:** `app_rw` loses DELETE and TRUNCATE on
+  `attempt_answers` and every partition (UPDATE stays for the one-time self-mark of step 10).
+- **`context` values:** the CHECK lists every context up to B9 now (`exam_*`, `duel`) so later
+  builds need no constraint swap.
+- **Notebook index:** `ix_mistake_entries_user_open (user_id, subject_node_id, last_answer_at
+  DESC) WHERE status = 'open'` as in 01 §3.9 (07 names the columns differently).
+- **Effective time:** the 01 rule only: `last_server_sync + monotonic_since_sync_ms`, accepted
+  when no later than receipt + 2 min and no earlier than receipt − the window; otherwise
+  receipt, flagged `late_sync` when evidence was sent but too old. `answered_at` is audit
+  only: no "agrees within 2 min" condition and no 422 for a far-future wall clock, so a skewed
+  device clock never rejects or moves an answer. The window is `PRAC_EFFECTIVE_WINDOW_H`
+  (default 6, max 72).
+- **Flags:** 1 rapid guess (time < max(3 s, 15% of the estimate)), 2 late sync, 4 retired
+  version, 8 AI item, 16 self-marked, 32 repeat suppressed (8–32 are set by later steps).
+- **Per-user answer ids:** the same `answer_id` from two users is two rows (07 §C.4 over v2's
+  409). Another user's session is 404 `session_not_found`.
+- **Replay first:** a stored `(user, answer_id)` is returned before any check or quota take,
+  so a replay after the session closes still succeeds. A different body logs
+  `answer_replay_mismatch` with the id only. New answers are 201, replays 200; an
+  `Idempotency-Key` header is optional but must equal `answer_id` (422
+  `idempotency_mismatch`).
+- **Quota:** one QUESTIONS unit is taken before the transaction and refunded on a replay or any
+  failure (so rejected answers cost nothing). `prac.wire()` registers the recount, which counts
+  answers by effective Dhaka date; `routers()` calls it.
+- **Checks added (not listed in 07):** 409 `session_not_open`; 404 `item_not_in_session`;
+  409 `item_already_answered` (one answer per item per session; practice again in a new
+  session); 422 `invalid_response` and `lang_unavailable`; 409 `time_limit_passed` when the
+  effective time is past `started_at + time_limit_s + 30 s`.
+- **Negative marking:** the session's per-wrong marks go to `qb.score_response`; a skip
+  scores 0.
+- **Written items:** stored with `context = written_self`, `scoring_source = self`,
+  `is_correct` NULL and 0 marks; the notebook ignores them until the self-mark (step 10).
+- **Notebook:** recomputed in the answer transaction under a per-(user, question) advisory
+  lock plus the row lock, so concurrent devices serialise even before a row exists (R2). A skip
+  counts as wrong; `cleared_at` is the effective time of the second correct answer after the
+  last wrong one; a question never answered wrongly has no row; transitions are `added`,
+  `reopened`, `cleared` or `unchanged`. If adjustments turn every wrong answer right, the entry
+  stays and is cleared. The subject is the primary node's `subject`-level ancestor (else the
+  tree root).
+- **Adjustment reads:** the "latest adjustment wins" read lives in
+  `attempts.scored_for_question` for now; `repositories/adjustments.py` (insert) arrives with
+  rescoring in step 11.
+- **Learn result before GAM:** `xp_awarded` 0, `reward_pending` false, `streak` and `goal`
+  null until step 6. The answer key in the result carries its `type`.
+- **Session view:** lists the answers so far; a Test session shows only ids until it
+  completes.

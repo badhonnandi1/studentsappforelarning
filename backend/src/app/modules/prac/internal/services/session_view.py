@@ -1,7 +1,7 @@
 """A session as the owner sees it, and abandoning one (07 §D.1).
 
 Another user's session is "not found", never "forbidden", so ids do not leak. The answers so
-far join the view in step 3, when ``attempt_answers`` exists.
+far are listed so a client can resume; a Test session hides their scores until it completes.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.core.security.actor import Actor
 from app.modules import auth, qb
 from app.modules.prac.internal.models import PracticeSession
+from app.modules.prac.internal.repositories import attempts
 from app.modules.prac.internal.repositories import sessions as repo
 from app.modules.prac.internal.services import payload
 
@@ -34,6 +35,15 @@ async def _concept_card(session: AsyncSession, row: PracticeSession, lang: str) 
     return {"note_id": note.id, "title": (note.title_en if lang == "en" else None) or note.title_bn}
 
 
+async def _answers(session: AsyncSession, row: PracticeSession) -> list[dict[str, Any]]:
+    scored = row.mode == "learn" or row.status == "completed"
+    return [
+        {"answer_id": a.id, "question_version_id": a.question_version_id,
+         **({"is_correct": a.is_correct, "marks_awarded": str(a.marks_awarded)} if scored else {})}
+        for a in await attempts.in_session(session, row.user_id, row.id)
+    ]  # fmt: skip
+
+
 async def view(session: AsyncSession, row: PracticeSession, *, lite: bool) -> dict[str, Any]:
     lang = await _lang(session, row)
     items = await payload.build(session, await repo.items_of(session, row.id), lang=lang, lite=lite)
@@ -42,7 +52,7 @@ async def view(session: AsyncSession, row: PracticeSession, *, lite: bool) -> di
         "items": items, "time_limit_s": row.time_limit_s,
         "negative_marking": row.negative_marking,
         "concept_card": await _concept_card(session, row, lang), "started_at": row.started_at,
-        "answers": [],
+        "answers": await _answers(session, row),
     }  # fmt: skip
 
 

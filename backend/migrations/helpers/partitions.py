@@ -109,3 +109,15 @@ def grant_sql() -> list[str]:
 
 def create_partitions_sql(parent: str, period: str, ahead: int) -> str:
     return f"SELECT platform.create_range_partitions('{parent}', '{period}', {ahead})"
+
+
+def hash_partitions_sql(parent: str, modulus: int) -> list[str]:
+    """``{table}_p00`` … one ``CREATE TABLE … PARTITION OF`` per remainder (01 §1.2: the
+    64-way HASH tables of Build 3). Run as the migration role, so the schema's default
+    privileges apply to each child; revoke on the parent and the children together."""
+    schema, table = parent.split(".")
+    return [
+        f"CREATE TABLE {schema}.{table}_p{r:02d} PARTITION OF {parent} "
+        f"FOR VALUES WITH (MODULUS {modulus}, REMAINDER {r})"
+        for r in range(modulus)
+    ]
