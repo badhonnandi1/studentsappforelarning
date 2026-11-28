@@ -12,55 +12,24 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta
-from typing import Any
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security.actor import Actor
-from app.modules import gam, pay, qb
+from app.modules import gam, pay
 from app.modules.prac.contracts.answers import AnswerResult, SaveAnswerRequest
 from app.modules.prac.internal.models import AttemptAnswer, PracticeSession
 from app.modules.prac.internal.repositories import attempts
 from app.modules.prac.internal.repositories import sessions as repo
-from app.modules.prac.internal.services import answer_effects, answer_score
+from app.modules.prac.internal.services import answer_effects, answer_result, answer_score
 from app.modules.prac.internal.services.effective_time import effective_time
 from app.modules.prac.internal.services.session_view import owned
 
 log = structlog.get_logger(__name__)
 QUESTIONS = pay.QuotaFeature.QUESTIONS
 STATEMENT_TIMEOUT = "2s"
-
-
-def _views(
-    rewards: gam.RewardOutcome | None,
-) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-    if rewards is None:
-        return None, None
-    s, g = rewards.streak, rewards.goal
-    return ({"length": s.length, "longest": s.longest, "freezes_held": s.freezes_held,
-             "today_counted": s.today_counted},
-            {"dhaka_date": g.dhaka_date.isoformat(), "xp": g.xp, "goal_xp": g.goal_xp,
-             "reached": g.reached})  # fmt: skip
-
-
-async def _result(
-    session: AsyncSession, row: AttemptAnswer, mode: str, *, duplicate: bool,
-    rewards: gam.RewardOutcome | None,
-) -> AnswerResult:  # fmt: skip
-    if mode != "learn":
-        return AnswerResult(answer_id=row.id, duplicate=duplicate)
-    found = await qb.get_versions(session, [row.question_version_id], include_key=True)
-    version = found[0] if found else None
-    return AnswerResult(
-        answer_id=row.id, duplicate=duplicate, question_version_id=row.question_version_id,
-        is_correct=row.is_correct, marks_awarded=str(row.marks_awarded),
-        answer_key=version.answer_key if version else None,
-        explanation_html=answer_score.explanation(version, row.lang) if version else None,
-        effective_at=row.effective_at, xp_awarded=rewards.xp_awarded if rewards else 0,
-        reward_pending=rewards is None, streak=_views(rewards)[0], goal=_views(rewards)[1],
-    )  # fmt: skip
 
 
 async def _replay(
@@ -75,7 +44,7 @@ async def _replay(
     rewards = (await gam.answer_outcome(session, stored.user_id, stored.id,
                                         stored.effective_dhaka_date, now)
                if mode == "learn" else None)  # fmt: skip
-    return await _result(session, stored, mode, duplicate=True, rewards=rewards)
+    return await answer_result.result(session, stored, mode, duplicate=True, rewards=rewards)
 
 
 async def _record(
@@ -101,7 +70,8 @@ async def _record(
         return await _replay(session, _present(stored), body, now)
     rewards = await answer_effects.apply(session, answer, scored.score.outcome,
                                          scored.version.time_estimate_s)  # fmt: skip
-    return await _result(session, answer, row.mode, duplicate=False, rewards=rewards)
+    return await answer_result.result(session, answer, row.mode, duplicate=False,
+                                      rewards=rewards)  # fmt: skip
 
 
 def _present(row: AttemptAnswer | None) -> AttemptAnswer:

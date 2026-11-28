@@ -12,6 +12,12 @@ Other modules import only from here and from ``gam.contracts``.
   savepoint-failure path; PRAC registers the loader at startup (GAM may not import PRAC).
 - ``rebuild_totals(session, user_id, contexts, now, compare=False) -> Rebuilt``: the answer and goal
   keys replayed from the facts PRAC supplies, compared with the ledger; totals reset from it.
+- ``record_session_completed(session, ctx) -> SessionReward``: +10 for a session with at least
+  5 answers (uncapped), inside PRAC's completion savepoint; ``enqueue_session_reward`` is its
+  failure path. ``session_xp`` sums a session's XP by ledger keys; ``answers_xp`` maps
+  answers to their XP.
+- ``get_summary(session, user_id, now)`` and ``summary_small(full)``: the rewards summary in the
+  caller's transaction, and the home card's cut of it.
 - ``reward_keys``: the only builder of ledger idempotency keys.
 """
 
@@ -26,6 +32,8 @@ from app.modules.gam.contracts.rewards import (
     NearbyAnswer,
     NotebookTransition,
     RewardOutcome,
+    SessionReward,
+    SessionRewardContext,
     StreakView,
 )
 from app.modules.gam.internal.services.answer_rewards import record_answer_rewards
@@ -33,16 +41,25 @@ from app.modules.gam.internal.services.rebuild import Rebuilt, rebuild_totals
 from app.modules.gam.internal.services.repair import enqueue as enqueue_repair
 from app.modules.gam.internal.services.repair import register_answer_loader
 from app.modules.gam.internal.services.replay import answer_outcome
-from app.modules.gam.internal.services.summary import get_streak
+from app.modules.gam.internal.services.session_rewards import (
+    answers_xp,
+    record_session_completed,
+    session_xp,
+)
+from app.modules.gam.internal.services.session_rewards import enqueue as enqueue_session_reward
+from app.modules.gam.internal.services.summary import get_streak, get_summary
+from app.modules.gam.internal.services.summary import small as summary_small
 
 CODE = "GAM"
 SCHEMA = "rewards"
 
 __all__ = ["CODE", "SCHEMA", "AnswerRewardContext", "GoalView", "NearbyAnswer",
-           "NotebookTransition", "Rebuilt", "RewardOutcome", "StreakView", "answer_outcome",
-           "enqueue_repair", "get_streak", "job_handlers", "periodic_jobs",
-           "rebuild_totals", "record_answer_rewards", "register_answer_loader", "reward_keys",
-           "routers"]  # fmt: skip
+           "NotebookTransition", "Rebuilt", "RewardOutcome", "SessionReward",
+           "SessionRewardContext", "StreakView", "answer_outcome", "answers_xp", "enqueue_repair",
+           "enqueue_session_reward", "get_streak", "get_summary", "job_handlers",
+           "periodic_jobs", "rebuild_totals", "record_answer_rewards",
+           "record_session_completed", "register_answer_loader", "reward_keys", "routers",
+           "session_xp", "summary_small"]  # fmt: skip
 
 
 def routers() -> list[Any]:
@@ -52,9 +69,13 @@ def routers() -> list[Any]:
 
 
 def job_handlers() -> dict[str, Any]:
-    from app.modules.gam.internal.services import repair, settle_job
+    from app.modules.gam.internal.services import repair, session_rewards, settle_job
 
-    return {settle_job.KIND: settle_job.handle, repair.KIND: repair.handle}
+    return {
+        settle_job.KIND: settle_job.handle,
+        repair.KIND: repair.handle,
+        session_rewards.KIND: session_rewards.handle,
+    }
 
 
 def periodic_jobs() -> list[Any]:

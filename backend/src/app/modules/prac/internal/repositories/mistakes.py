@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,3 +50,11 @@ async def for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[Mistak
     return (
         await session.scalars(select(MistakeEntry).where(MistakeEntry.user_id == user_id))
     ).all()
+
+
+async def open_counts(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    """Open entries per subject node."""
+    m = MistakeEntry
+    rows = await session.execute(select(m.subject_node_id, func.count()).where(
+        m.user_id == user_id, m.status == "open").group_by(m.subject_node_id))  # fmt: skip
+    return {subject: count for subject, count in rows}  # noqa: C416

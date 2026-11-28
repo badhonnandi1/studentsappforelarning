@@ -124,3 +124,23 @@ async def test_sync_saves_each_answer_on_its_own(
     assert (
         await api.post("/v1/practice/answers:sync", json=too_many, headers=me)
     ).status_code == 422
+
+
+async def test_complete_returns_the_stored_summary(
+    api: httpx.AsyncClient, session: AsyncSession, clock: FrozenClock, bank: Bank, mine: uuid.UUID
+) -> None:
+    me = await _headers(session, clock, STUDENT)
+    start = {"client_session_id": str(uuid.uuid4()), "enrolment_id": str(mine), "kind": "chapter",
+             "node_id": str(bank.free)}  # fmt: skip
+    sid = (await api.post("/v1/practice/sessions", json=start, headers=me)).json()["session_id"]
+    first = await api.post(f"/v1/practice/sessions/{sid}:complete", headers=me)
+    assert first.status_code == 200, first.text
+    assert (first.json()["skipped"], first.json()["xp_earned"]) == (6, 0)
+    again = await api.post(f"/v1/practice/sessions/{sid}:complete", headers=me)
+    assert (again.status_code, again.json()) == (200, first.json())
+    other = await _headers(session, clock, OTHER_STUDENT)
+    assert (
+        await api.post(f"/v1/practice/sessions/{sid}:complete", headers=other)
+    ).status_code == 404
+    gone = await api.post(f"/v1/practice/sessions/{sid}:abandon", headers=me)
+    assert (gone.status_code, gone.json()["error"]["code"]) == (409, "session_completed")

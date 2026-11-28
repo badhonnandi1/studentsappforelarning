@@ -3,6 +3,8 @@
 - ``POST /v1/practice/sessions``: T-write. ``client_session_id`` is the idempotency key, so a
   replay returns the stored session with 201 again.
 - ``GET /v1/practice/sessions/{id}``: owner only, T-read (the content tier).
+- ``POST /v1/practice/sessions/{id}:complete``: owner only, T-write; the summary, stored, so a
+  repeat returns it with 200.
 - ``POST /v1/practice/sessions/{id}:abandon``: owner only, 204.
 """
 
@@ -22,7 +24,7 @@ from app.core.lite_mode import lite_mode
 from app.core.security.actor import Actor
 from app.core.security.deps import user_tier
 from app.modules.prac.internal.schemas.sessions import SessionOut, StartSessionIn
-from app.modules.prac.internal.services import session_start, session_view
+from app.modules.prac.internal.services import session_complete, session_start, session_view
 
 router = APIRouter(prefix="/v1/practice", tags=["practice"])
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -57,3 +59,10 @@ async def abandon_session(
 ) -> Response:
     await session_view.abandon(session, actor, session_id, clock.now())
     return Response(status_code=204)
+
+
+@router.post("/sessions/{session_id}:complete")
+async def complete_session(
+    session_id: uuid.UUID, actor: Writer, session: Session, clock: Now
+) -> dict[str, Any]:
+    return await session_complete.complete(session, actor, session_id, clock.now())

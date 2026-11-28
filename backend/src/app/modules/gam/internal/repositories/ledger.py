@@ -54,3 +54,21 @@ async def page(
         stmt = stmt.where(tuple_(T.recorded_at, T.id) < before)
     stmt = stmt.order_by(T.recorded_at.desc(), T.id.desc()).limit(limit)
     return list((await session.scalars(stmt)).all())
+
+
+async def sum_keys(session: AsyncSession, user_id: uuid.UUID, keys: Collection[str]) -> int:
+    if not keys:
+        return 0
+    total = await session.scalar(select(func.coalesce(func.sum(T.amount), 0))
+                                 .where(T.user_id == user_id, T.idempotency_key.in_(keys)))  # fmt: skip
+    return int(total or 0)
+
+
+async def amounts(
+    session: AsyncSession, user_id: uuid.UUID, keys: Collection[str]
+) -> list[tuple[str, int]]:
+    if not keys:
+        return []
+    rows = await session.execute(select(T.idempotency_key, T.amount)
+                                 .where(T.user_id == user_id, T.idempotency_key.in_(keys)))  # fmt: skip
+    return [(key, amount) for key, amount in rows]

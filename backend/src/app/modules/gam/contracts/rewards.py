@@ -73,3 +73,21 @@ class RewardOutcome:
     streak: StreakView
     goal: GoalView
     goal_reached: bool  # reached by this answer
+
+
+@dataclass(frozen=True)
+class SessionRewardContext:
+    """A completed practice session, as PRAC hands it to GAM (07 §B.4)."""
+
+    user_id: uuid.UUID
+    track_enrolment_id: uuid.UUID
+    session_id: uuid.UUID
+    answers: int  # stored answers in the session
+    completed_at: datetime
+
+
+@dataclass(frozen=True)
+class SessionReward:
+    xp_awarded: int  # the +10 and a daily goal it reached
+    streak: StreakView
+    goal: GoalView

@@ -8,26 +8,19 @@ single whatever happens; the day's ``answers_count`` relies on the once-per-answ
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.gam.contracts import reward_keys
-from app.modules.gam.contracts.rewards import (
-    AnswerRewardContext,
-    GoalView,
-    RewardIntent,
-    RewardOutcome,
-)
+from app.modules.gam.contracts.rewards import AnswerRewardContext, RewardOutcome
 from app.modules.gam.internal.engine.answer_rules import apply_cap, compute_answer_rewards
-from app.modules.gam.internal.engine.levels import level_for
 from app.modules.gam.internal.engine.rules import RuleSet, rules_for, rules_version
-from app.modules.gam.internal.models import UserTotals
 from app.modules.gam.internal.repositories import ledger
 from app.modules.gam.internal.repositories import state as repo
+from app.modules.gam.internal.services.day_credit import credit, goal_on, goal_view
 from app.modules.gam.internal.services.grants import write
 from app.modules.gam.internal.services.settlement import count_day
-from app.shared.dhaka_date import dhaka_date
 
 
 async def repeat_of(session: AsyncSession, ctx: AnswerRewardContext, rules: RuleSet) -> bool:
@@ -37,17 +30,6 @@ async def repeat_of(session: AsyncSession, ctx: AnswerRewardContext, rules: Rule
             if n.answer_id != ctx.answer_id and abs(n.effective_at - ctx.effective_at) < window]  # fmt: skip
     keys = {reward_keys.answer_attempted(a) for a in near}
     return bool(await ledger.existing_keys(session, ctx.user_id, keys))
-
-
-def goal_on(totals: UserTotals, on: date) -> int:
-    pending = totals.pending_goal_from is not None and on >= totals.pending_goal_from
-    return totals.pending_goal_xp if pending and totals.pending_goal_xp else totals.daily_goal_xp
-
-
-def promote_goal(totals: UserTotals, today: date) -> None:
-    if totals.pending_goal_from is not None and today >= totals.pending_goal_from:
-        totals.daily_goal_xp = totals.pending_goal_xp or totals.daily_goal_xp
-        totals.pending_goal_xp = totals.pending_goal_from = None
 
 
 async def record_answer_rewards(session: AsyncSession, ctx: AnswerRewardContext) -> RewardOutcome:
@@ -67,22 +49,10 @@ async def record_answer_rewards(session: AsyncSession, ctx: AnswerRewardContext)
     capped = {i.key for i in allowed if i.capped}
     day.xp_from_answers += sum(r.amount for r in new if r.idempotency_key in capped)
     day.answers_count += 1
-    day.xp_total += sum(r.amount for r in new)
-    reached = False
-    if day.goal_reached_at is None and day.xp_total >= day.goal_xp:
-        day.goal_reached_at, reached = at, True
-        goal = RewardIntent("daily_goal", rules.xp.daily_goal, reward_keys.daily_goal(on),
-                            "daily_goal", None)  # fmt: skip
-        new += await write(session, ctx.user_id, ctx.track_enrolment_id, [goal], on=on,
-                           recorded_at=at, rule_version=rules.version)  # fmt: skip
-        day.xp_total += sum(r.amount for r in new if r.reason_code == "daily_goal")
-    gained = sum(r.amount for r in new)
-    totals.xp_total += gained
-    totals.level = level_for(totals.xp_total)
-    promote_goal(totals, dhaka_date(at))
-    totals.updated_at = at
+    rows, reached = await credit(session, ctx.user_id, ctx.track_enrolment_id, day, totals, new,
+                                 on=on, at=at, rules=rules)  # fmt: skip
     streak = await count_day(session, ctx.user_id, on, day.answers_count, day.exams_submitted,
                              at, rules)  # fmt: skip
-    return RewardOutcome(gained, flags, streak,
-                         GoalView(on, day.xp_total, day.goal_xp, day.goal_reached_at is not None),
-                         goal_reached=reached)  # fmt: skip
+    return RewardOutcome(
+        sum(r.amount for r in rows), flags, streak, goal_view(day, on), goal_reached=reached
+    )

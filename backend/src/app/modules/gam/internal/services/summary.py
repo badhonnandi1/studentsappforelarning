@@ -16,7 +16,7 @@ from app.modules.gam.internal.engine.levels import progress
 from app.modules.gam.internal.engine.rules import rules_for
 from app.modules.gam.internal.repositories import ledger
 from app.modules.gam.internal.repositories import state as repo
-from app.modules.gam.internal.services.answer_rewards import goal_on
+from app.modules.gam.internal.services.day_credit import goal_on
 from app.modules.gam.internal.services.settlement import view
 from app.shared.dhaka_date import dhaka_date
 
@@ -29,12 +29,27 @@ async def get_streak(session: AsyncSession, user_id: uuid.UUID, now: datetime) -
 
 
 async def summary(session: AsyncSession, actor: Actor, now: datetime) -> dict[str, Any]:
-    today = dhaka_date(now)
     async with session.begin():
-        rules = await rules_for(session, now)
-        totals = await repo.totals(session, actor.user_id)
-        day = await repo.day(session, actor.user_id, today)
-        streak = await view(session, await repo.streak(session, actor.user_id), now, rules)
+        return await get_summary(session, actor.user_id, now)
+
+
+def small(full: dict[str, Any]) -> dict[str, Any]:
+    """The home card's ``SummarySmall``: level, XP, today's goal and the streak."""
+    today, streak = full["today"], full["streak"]
+    return {"xp_total": full["xp_total"], "level": full["level"],
+            "goal": {"xp": today["xp"], "goal_xp": today["goal_xp"],
+                     "reached": today["goal_reached"]},
+            "streak": {"length": streak["length"], "today_counted": streak["today_counted"],
+                       "at_risk": streak["at_risk"]}}  # fmt: skip
+
+
+async def get_summary(session: AsyncSession, user_id: uuid.UUID, now: datetime) -> dict[str, Any]:
+    """Inside the caller's transaction; no locks."""
+    today = dhaka_date(now)
+    rules = await rules_for(session, now)
+    totals = await repo.totals(session, user_id)
+    day = await repo.day(session, user_id, today)
+    streak = await view(session, await repo.streak(session, user_id), now, rules)
     xp = totals.xp_total if totals else 0
     level = progress(xp)
     goal = (day.goal_xp if day else goal_on(totals, today)) if totals else rules.daily_goal_default

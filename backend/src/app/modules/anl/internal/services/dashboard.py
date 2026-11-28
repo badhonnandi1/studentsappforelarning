@@ -18,11 +18,10 @@ from app.core.errors import NotFoundError
 from app.core.security.actor import Actor
 from app.modules import auth, gam, tax
 from app.modules.anl.internal.services.deltas import Topic
+from app.modules.anl.internal.services.progress_read import weak
 from app.modules.anl.internal.services.readiness import readiness
 from app.modules.anl.internal.services.rebuild import live
 from app.shared.dhaka_date import dhaka_today
-
-WEAK_MIN_ATTEMPTS = 10
 
 
 async def _enrolment(
@@ -98,11 +97,7 @@ async def weak_areas(
         enrolment = await _enrolment(session, actor, enrolment_id)
         nodes = await _nodes(session, enrolment)
         state = await live(session, actor.user_id, enrolment.id)
-    parents = {n.parent_id for n in nodes}
-    weak = [(n, state.topics[n.id]) for n in nodes if n.id not in parents and n.id in state.topics
-            and state.topics[n.id].attempts >= WEAK_MIN_ATTEMPTS]  # fmt: skip
-    weak.sort(key=lambda p: (p[1].correct / p[1].attempts, -p[1].attempts, p[0].stable_key))
     return {"items": [
         {"node_id": n.id, "name": _name(n, enrolment.version_lang), "accuracy": _accuracy(t),
          "attempts": t.attempts, "start_session": {"kind": "weak_topic", "node_id": n.id}}
-        for n, t in weak[:limit]]}  # fmt: skip
+        for n, t in weak(nodes, state.topics)[:limit]]}  # fmt: skip

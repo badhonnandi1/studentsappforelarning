@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from app.modules.nfr import register_payload
 
 ANSWER_RECORDED = "answer.recorded"
+SESSION_COMPLETED = "session.completed"
 
 
 class AnswerRecorded(BaseModel):
@@ -32,3 +33,24 @@ class AnswerRecorded(BaseModel):
 
 
 register_payload(ANSWER_RECORDED, 1, AnswerRecorded)
+
+
+class SessionCompleted(BaseModel):
+    """``occurred_at`` is the completion time. No field names a person (07 §C.9)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: uuid.UUID
+    kind: str
+    mode: str
+    item_count: int
+    answered: int
+    correct: int
+    wrong: int
+    skipped: int
+    score: Decimal
+    xp_earned: int
+    completed_dhaka_date: date
+
+
+register_payload(SESSION_COMPLETED, 1, SessionCompleted)

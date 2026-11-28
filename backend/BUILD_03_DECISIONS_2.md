@@ -142,3 +142,40 @@ Continues [`BUILD_03_DECISIONS_1.md`](BUILD_03_DECISIONS_1.md) (steps 0–4). Co
   - The v2 §5.5 worked example needs key correction and boards, so it lands in step 11.
 - **`seed`** (streak state for tests) moved from `test_settlement.py` to the GAM conftest so
   that the clock cases share it.
+
+### Step 7 (part 1): session completion and the session reward
+
+- **`POST /v1/practice/sessions/{id}:complete`** (owner, T-write): one transaction locks the
+  session, computes the summary from its answers, stores it on `practice_sessions.summary`,
+  sets `completed` and publishes `session.completed`. Completing again returns the stored
+  summary with 200. An abandoned session is 409 `session_not_open` (07 gives only "409").
+- **Summary fields (07 names them, I define them):**
+  - `score` is the percentage of the session's items answered correctly.
+  - `skipped` is every item not answered correct or wrong, except written answers waiting
+    for self-marking (step 10).
+  - `marks` (the sum after negative marking) appears in Test mode and under negative marking;
+    `negative_loss` (marks lost to wrong answers) only under negative marking.
+  - `xp_earned` is the session's XP by ledger keys: its answers' attempt and correct XP and
+    the +10. The cleared +5 (keyed by question) and the daily goal (keyed by day) are left
+    out, as in the answer replay.
+  - Test mode reveals every answer here (`results`), with one batched version read and one
+    ledger read for their XP.
+- **The session reward** (`gam.record_session_completed`):
+  - +10 when the session has at least `session_min_answers` (5) stored answers.
+  - It is uncapped (clock case 15, `tests/modules/gam/test_session_rewards.py`), it counts
+    toward the day's goal and can reach it, and it never counts the streak day.
+  - Its day is the Dhaka date of completion.
+  - The day/goal/totals credit moved from `answer_rewards` into `day_credit.credit`, so
+    both paths share it.
+- **Savepoint failure:** as for answers, a GAM failure rolls back only the savepoint. The
+  summary then carries `reward_pending: true` (a field 07 does not list) and
+  `gam.session_completed` is enqueued with the whole context. GAM can rerun it without a
+  PRAC loader. The ledger key and crediting only new rows make a retry award nothing twice.
+  The stored summary keeps the pending state; the rewards summary shows the repaired XP.
+- **`session.completed` payload (07 names the event, not its fields):** `session_id, kind,
+  mode, item_count, answered, correct, wrong, skipped, score, xp_earned,
+  completed_dhaka_date`. It has no PII.
+- **`next`** is the "tomorrow" card's `{kind, node_id}`, ranked with the session's subject
+  (see part 2 for the rule).
+- **`answer_result.py`:** the learner's `AnswerResult` moved out of `answer_save` so the
+  completion can reveal answers in a batch.

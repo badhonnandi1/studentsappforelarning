@@ -38,15 +38,21 @@ def _leaves(nodes: Sequence[tax.NodeDTO], chapter: tax.NodeDTO) -> list[uuid.UUI
     return under or [chapter.id]
 
 
+def coverage_of(
+    nodes: Sequence[tax.NodeDTO], chapter: tax.NodeDTO, topics: Mapping[uuid.UUID, Topic]
+) -> Decimal:
+    leaves = _leaves(nodes, chapter)
+    covered = sum(1 for leaf in leaves if (t := topics.get(leaf)) is not None and t.attempts)
+    return Decimal(covered) / len(leaves)
+
+
 def _part(
     nodes: Sequence[tax.NodeDTO], chapter: tax.NodeDTO, topics: Mapping[uuid.UUID, Topic]
 ) -> tuple[Decimal, Decimal | None]:
     """``(coverage, recent accuracy or None when the chapter has no attempts)``."""
-    leaves = _leaves(nodes, chapter)
-    covered = sum(1 for leaf in leaves if (t := topics.get(leaf)) is not None and t.attempts)
     recent = topics[chapter.id].recent if chapter.id in topics else ""
     accuracy = Decimal(recent.count("1")) / len(recent) if recent else None
-    return Decimal(covered) / len(leaves), accuracy
+    return coverage_of(nodes, chapter, topics), accuracy
 
 
 def readiness(nodes: Sequence[tax.NodeDTO], topics: Mapping[uuid.UUID, Topic]) -> Readiness:
