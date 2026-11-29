@@ -72,3 +72,16 @@ Step 14. Continues [`BUILD_03_DECISIONS_6.md`](BUILD_03_DECISIONS_6.md). Compani
 - **Contract coverage:** all B3 rows of 14 are served, except `POST /v1/admin/coupons` and
   `PATCH /v1/admin/coupons/{id}`. 14 marks them "3 (coupons 6)", so they are B6.
 - **OpenAPI:** the snapshot is regenerated with the self-mark route.
+- **Merged without the 1M replay (owner's decision, 2026-11-29).** 07 F.1 #3 asks for it before
+  merge.
+  - It ran locally at about 3,700 answers a minute, a projected 4.3 h. It was stopped at about
+    184k of 960k stored answers, with no failure seen, and its database was dropped.
+  - The owner chose to merge Builds 2 and 3 to `main` without it. It still has to run, nightly
+    or on a CI large runner, and a failure is a Build 3 bug.
+- **CI security job:** it had failed at set-up on `main` since Build 1. The cause was
+  `aquasecurity/trivy-action@0.33.1`: the tag is `v0.33.1`, so pip-audit, gitleaks and trivy
+  never ran.
+  - It is now pinned to the commit of the verified `v0.36.0` tag (2026-04-22), not a mutable
+    tag.
+  - pip-audit run locally on the 120 pinned packages: no known vulnerabilities. gitleaks and
+    trivy first run on CI after the merge.

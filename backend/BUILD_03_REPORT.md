@@ -52,7 +52,7 @@ from local figures.
 |---|---|---|---|
 | 1 | Every B3 endpoint of 14, D contracts, API tests | met, except B6 coupons | All B3 rows of 14 are served (checked against the OpenAPI document), except `POST`/`PATCH /v1/admin/coupons`, which 14 marks "3 (coupons 6)". The self-mark route was found missing at this step and added. Every route is in `tests/modules/auth/test_authz_matrix.py` |
 | 2 | v2 §5.5 scenario and the 20 clock and correction cases | met | `tests/modules/gam/test_v2_worked_example.py`; the 20 cases are mapped in decisions 7, step 14 |
-| 3 | 20k replay in CI; 1M replay before merge | **20k met; 1M pending** | `tests/regression/test_replay_small.py` runs in the gate. `test_replay_million.py` (`REPLAY_MILLION=1`) has not been run: it needs about 2.7 h locally and must pass before merge |
+| 3 | 20k replay in CI; 1M replay before merge | **20k met; 1M not run (owner's call)** | `tests/regression/test_replay_small.py` runs in the gate. `test_replay_million.py` (`REPLAY_MILLION=1`) was started on 2026-11-29 and stopped at about 184k of 960k stored answers (about 4.3 h projected locally). The owner chose to merge without it (decisions 7). It is still owed, nightly or on a CI large runner |
 | 4 | Concurrency R1–R5 on real Postgres | met | `tests/concurrency/`: `test_answer_duplicate_race` (R1), `test_two_devices_same_question` (R2), `test_xp_cap_race` (R3, R4), `test_late_answer_vs_settlement` (R5) |
 | 5 | Lite payload ≤ 30 KB; session start p95 | **payload met; p95 pending** | `tests/modules/prac/test_payload.py::test_ten_question_lite_payload_is_within_30kb`. Session start p95 (BD-3G client, or server-side < 200 ms) needs staging |
 | 6 | Stage 1 load test (answer p95 < 150 ms) | **pending** | `tests/load/practice.js` (k6, 1,000 learners) is written; it needs staging and has not been run |
@@ -62,5 +62,6 @@ from local figures.
 | 10 | `scripts/check.sh` green; no file over 200 lines | met | `scripts/check.sh` exit 0: 1291 passed, 1 skipped (the 1M replay, behind `REPLAY_MILLION=1`). Ruff, mypy, import-linter, boundaries, line length and the KaTeX Node tests are green; the decisions files at the root are kept within 200 lines by hand |
 | 11 | Stage-4 synthetic benchmark (R-12) | **pending** | Needs a production-sized staging database (64 partitions, about 1B answers). Nothing is claimed until it runs |
 
-**Before merge:** the 1M replay (#3). **On staging, before Build 4:** #5 p95, #6, #11, and
-the DB time per answer, which cannot be measured meaningfully locally.
+**Merged without:** the 1M replay (#3), at the owner's direction. **Still owed:** the 1M
+replay; and on staging, before Build 4, #5 p95, #6, #11 and the DB time per answer, which
+cannot be measured meaningfully locally.
