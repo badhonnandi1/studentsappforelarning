@@ -1,0 +1,5 @@
+# False positives only: the example Idempotency-Key UUID in the sample HTTP requests of the
+# design docs (generic-api-key). Keep secrets out of the repo; never add a real finding here.
+4cc685d89f96107b1d949f6556db7c0279a7cf04:initial_plan.md:generic-api-key:339
+4cc685d89f96107b1d949f6556db7c0279a7cf04:docs/system-design.md:generic-api-key:341
+bb11a847fa0ca9434830c946b8da87caedc0454c:docs/system-design-v2.md:generic-api-key:386

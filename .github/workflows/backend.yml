@@ -116,7 +116,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v7
         with: { enable-cache: true }
-      - run: uv export --no-hashes --format requirements-txt > /tmp/requirements.txt
+      - run: uv export --no-emit-project --no-hashes --format requirements-txt > /tmp/requirements.txt
       - run: uvx pip-audit --strict -r /tmp/requirements.txt
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
