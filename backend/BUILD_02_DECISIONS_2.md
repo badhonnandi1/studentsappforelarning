@@ -1,0 +1,175 @@
+# Build 2 decisions and deviations: steps 5–6
+
+Companion to [`BUILD_02_REPORT.md`](BUILD_02_REPORT.md). Steps 1–4 are in
+[`BUILD_02_DECISIONS_1.md`](BUILD_02_DECISIONS_1.md), steps 7–8 in
+[`BUILD_02_DECISIONS_3.md`](BUILD_02_DECISIONS_3.md) and steps 9–11 in
+[`BUILD_02_DECISIONS_4.md`](BUILD_02_DECISIONS_4.md).
+
+### Step 5 (rendering)
+
+- **Pins:** `katex 0.19.1` (released 2026-10-23) and `nh3 0.3.7` (2026-08-23), both at least
+  two weeks old. `nh3 0.3.8` was skipped because it is too new.
+- **`tools/katex-render` deviates from the 06 file table on `throwOnError`.**
+  - The 06 file table says `throwOnError: false`. The CLI first renders with `true` so it can
+    *detect* the error, then re-renders with `false`. The editor still sees KaTeX's red
+    fallback, and the error message goes to `rendering_failures`.
+  - Limits: `maxExpand: 1000`, `maxSize: 20`, TeX ≤ 5,000 characters, `trust: false`,
+    `strict: "warn"`, and `output: "htmlAndMathml"` (MathML for screen readers).
+  - A bad input line gives an error object, not a crash.
+- **Authoring syntax:**
+  - `$…$` is inline math, `$$…$$` is display math, and `\$` is a literal dollar. An
+    unmatched `$` stays as text.
+  - `![alt](media:{uuid})` is an image. Everything else is markup that the sanitiser filters,
+    which keeps simple tables (QB-02).
+  - Line breaks are kept as text; clients use `white-space: pre-line`.
+  - 06 does not define this syntax, so it is recorded here for the importers (step 8).
+- **Sanitiser (`nh3`, the Rust ammonia library):**
+  - Tags: text and table tags, KaTeX's MathML, and the SVG subset KaTeX draws (`svg`, `path`,
+    `line`, `g`, `rect`).
+  - `script` and `style` are dropped together with their content. There are no `on*`
+    attributes, no `href` anywhere, and no comments.
+  - `style` keeps only the CSS properties KaTeX writes, so no `url()` can get through.
+  - The only `src` allowed is `img src="media:{uuid}"`. The read path swaps it for a 10-minute
+    signed URL in step 10; any other `src` (http, protocol-relative, data or relative) is
+    removed.
+- **Rendered shape:**
+  - `rendered_html` holds the whole question face: `qb-stimulus`, `qb-body`, and for written
+    types the `qb-parts` list of part prompts with their labels.
+  - `rendered_options` is `[{label, html, column?}]`, and `rendered_explanation` is HTML.
+  - Model answers and rubric text are not rendered (they are not shown to learners).
+- **`content_sha256` now covers the part prompts as well as the content fields.** This is
+  what one language renders into. Part and rubric text is NFC-normalised like the rest.
+  - The text helpers moved from `authoring.py` to `services/text.py` (200-line rule).
+- **The `qb.render` consumer** (job kind `consumer.qb.render`, queue `imports`):
+  - It is the outbox consumer the 06 jobs table describes, registered through `@nfr.consumer`
+    when the `qb` package is imported.
+  - `registry.all_job_handlers` now imports every module before collecting handlers. Without
+    that, NFR (listed first) would turn consumers into handlers before QB had registered its
+    consumer.
+  - **Idempotent:**
+    - A version already `done` with every language rendered is skipped.
+    - A language whose `(lang, content_sha256)` matches a finished render of another version
+      (a copy-forward) reuses that HTML without calling Node.
+    - `processed_events` deduplicates redelivered batches.
+  - **Failures:**
+    - A TeX error writes one `rendering_failures` row per field and sets
+      `render_status = failed`, so the version is never selectable.
+    - A re-render first resolves the version's open failures.
+    - A renderer outage (Node missing, crash, timeout, garbage output) raises, so the worker
+      retries the job.
+  - The version's `qv:` cache entries are dropped after a render.
+- **Concept notes (added; not in 06 §C.5):** `concept_notes.rendered_html` needs a writer.
+  - Creating a note, or changing its text, emits `concept_note.ready_for_render`, an extra
+    event type alongside `question.version_ready_for_render`. The same consumer renders the
+    note.
+  - A note has one text, so it renders as `bn`. Note TeX errors are logged only, because
+    `rendering_failures` is keyed by question version.
+- **Events:** `qb/contracts/events.py` registers the two render events.
+  - `qb.request_render(session, question_id, version_id, now=)` is the public call CMS makes at
+    submit and publish (step 6).
+  - `question.published`, `question.corrected` and `question.retired` come with step 6.
+- **Preview:** `qb.preview(session, lang, payload= | version_id=)` uses the same renderer under
+  the `KATEX_TIMEOUT_MS` budget.
+  - An outage is 503 `unavailable`; TeX errors come back as `warnings`.
+  - The `:preview` route ships with the CMS question routes in step 6, as recorded for step 4.
+- **Configuration:** a new settings part, `ContentSettings`, holds `KATEX_CLI_PATH` (relative
+  to `backend/` unless absolute), `KATEX_NODE_BIN` (added, so tests can stand in a fake
+  binary) and `KATEX_TIMEOUT_MS`. Step 5 changes `.env.example` as follows:
+  - placeholders for these three settings;
+  - nothing else.
+- **Images and CI:**
+  - `Dockerfile`:
+    - `ARG WITH_NODE=0` selects `runtime-0` or `runtime-1`.
+    - `runtime-1` apt-installs Debian's `nodejs` (20.19 on trixie) and copies
+      `tools/katex-render` from a `node:20-slim` stage that runs `npm ci --omit=dev
+      --ignore-scripts`.
+    - It sets `KATEX_CLI_PATH` to the absolute path.
+  - Verified locally with the classic builder: the image builds, `node --version` reports
+    v20.19.2 running as uid 10001, and `\frac{1}{2}` renders inside the container.
+  - `docker-compose.yml` adds `worker-node` (profile `workers`, `WITH_NODE: "1"`).
+    - It could not be run here: this machine's `docker compose` plugin links to a removed
+      Docker Desktop.
+  - CI's test job and `scripts/check.sh` install Node 20 deps and run the CLI's `node --test`
+    suite before pytest.
+
+## Step 6: CMS workflow (`b02_10`)
+
+- **Ownership:** CMS owns the workflow tables (`cms.workflow_events`, `key_verifications`,
+  `review_assignments`, `editor_drafts`) and every check. QB owns the question rows: CMS
+  moves them only with `qb.set_status(session, version_id, to, now=)` inside its own
+  transaction.
+  - QB emits `question.published`, `question.corrected` and `question.retired` from
+    `set_status`, because QB owns those payload contracts and the rows they describe.
+  - `set_status` also requests a render on `in_review` and `published`, and forgets cached
+    versions on publish and retire.
+- **Module edges:** `cms = ["qb", "tax", "ops", "nfr", "auth"]`.
+  - `auth` gains `list_users_with_permission(session, permission)`, which returns
+    `StaffGrantDTO` rows.
+  - It leaves out super admins: they hold everything through the bypass, and the automatic
+    queue should not route ordinary work to them. A super admin can still be assigned by hand
+    or act on a pooled assignment.
+- **Locking:** always the question row first, then the version (`qb.version_state(...,
+  lock=True)`), so verify, publish, retire and new-version cannot deadlock each other.
+- **Route permissions:** `staff_permission(p, any_scope=True)` accepts a grant for `p` in any
+  scope. The CMS service then checks that the scope covers the question's primary node
+  (`cms/internal/services/scope.py`).
+  - Subject scope uses `tax.is_descendant`; track scope uses the node's track.
+  - Tenant and batch scopes cover no bank content.
+  - The default `staff_permission(p)` still needs a global grant, as before.
+- **Blind read:** a verifier who may still enter the key gets the version without
+  `answer_key`, `explanation` or `rendered_explanation`. That means an open verify or
+  tie-break assignment of theirs, or a pooled one their grant covers, with no entry of theirs
+  yet.
+  - The explanation is hidden too (06 hides only the key), because an explanation usually
+    states the answer.
+  - CQ, short and essay have no automatic key. Their verifiers must see the model answers and
+    rubric to confirm them, so nothing is hidden for those types.
+  - `:preview` follows the same rule for a stored version.
+- **Written types:** the verifier sends `{"confirm": true}`. Two confirmations from different
+  people set `verified`; after the first, the next `verify` assignment opens and the result
+  is `awaiting_confirmation`. That result value is not in 06's list.
+- **Tie-break:** a verifier mismatch opens a `tiebreak` assignment for a third person,
+  excluding the author and earlier verifiers.
+  - If the tie-break matches the author, the version is verified.
+  - Otherwise it goes back to `draft`, with a note saying whether the tie-break agreed with
+    the verifier or with neither.
+  - Leaving review cancels the question's remaining open verify and tie-break assignments.
+- **Assignments:**
+  - The SLA is 72 hours; 06 gives no figure.
+  - Selection takes the fewest open assignments, then the one last assigned longest ago, then
+    the user id, which works as a round robin.
+  - With nobody eligible, the assignment is pooled (no assignee) and
+    `cms.assignment_unassigned` tells the leads.
+  - `POST /v1/admin/assignments` (lead) accepts kinds `review`, `verify` and `tiebreak` in
+    this step. Error triage arrives with step 9. It cancels the open assignment of the same
+    kind and replaces it.
+  - The `review_assignments` queue index is `(subject_node_id, status, due_at)`, following
+    01, not 06's `(subject_node_id, status, kind)`, because the queues sort by due date.
+- **Rebalance job:** `cms.assignments.rebalance` runs every 15 minutes on `maintenance`.
+  - It needs a new NFR slot helper, `nfr.every_minutes(n, prefix)`.
+  - It moves open assignments untouched for 72 hours, and pooled ones, to the least-loaded
+    other eligible person. With nobody else eligible, it leaves them as they are.
+  - It cancels assignments whose question has no open version.
+- **The verify race (06 §F.1):** 06 says both entries are recorded and one transition happens.
+  That cannot hold together with 01's unique open `(question_id, kind)` assignment and 06's
+  rule that a verifier without an assignment gets 403, since only one verifier can hold the
+  assignment.
+  - `tests/concurrency/test_cms_races.py` races two eligible verifiers on one pooled
+    assignment.
+  - Exactly one entry is written and one transition happens. The other caller gets 409
+    (already verified) or 403, and the final status is deterministic.
+  - A second test races two publishers: one gets 200 and the other 409.
+- **Drafts:** autosave (`PUT …/draft`) is optimistic on `base_updated_at` (409
+  `version_conflict`) and capped at 256 KB.
+  - Autosaves are not audited, because drafts are private scratch space. The version created
+    from a draft is audited.
+  - `POST …/versions` uses the body's payload, else the caller's draft, else copies forward.
+    It deletes the draft it used.
+- **Coverage:** `status.py`, `transitions.py`, `verify.py` and `publish.py` are on the 95%
+  critical-coverage list.
+- **Open questions:**
+  - A version sent back to `draft` by a tie-break cannot be edited in place: there is no
+    update-version route in 06, and a new version is refused while an open one exists.
+    Proposal: allow `POST …/versions` to replace a `draft` version that has verifications.
+  - Retiring the published version while a v2 that supersedes it is in review leaves that v2
+    unpublishable (409 `supersede_mismatch`) until it is rewritten.

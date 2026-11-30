@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "description": "``occurred_at`` is the answer's effective time; ``topic_node_ids`` is the primary node\nthen its ancestors, root last.",
+  "properties": {
+    "answer_id": {
+      "format": "uuid",
+      "title": "Answer Id",
+      "type": "string"
+    },
+    "context": {
+      "title": "Context",
+      "type": "string"
+    },
+    "effective_dhaka_date": {
+      "format": "date",
+      "title": "Effective Dhaka Date",
+      "type": "string"
+    },
+    "is_correct": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Is Correct"
+    },
+    "marks_awarded": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Marks Awarded"
+    },
+    "question_id": {
+      "format": "uuid",
+      "title": "Question Id",
+      "type": "string"
+    },
+    "question_version_id": {
+      "format": "uuid",
+      "title": "Question Version Id",
+      "type": "string"
+    },
+    "rapid_guess": {
+      "default": false,
+      "title": "Rapid Guess",
+      "type": "boolean"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Session Id"
+    },
+    "time_spent_ms": {
+      "title": "Time Spent Ms",
+      "type": "integer"
+    },
+    "topic_node_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Topic Node Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "answer_id",
+    "context",
+    "session_id",
+    "question_id",
+    "question_version_id",
+    "topic_node_ids",
+    "is_correct",
+    "marks_awarded",
+    "time_spent_ms",
+    "effective_dhaka_date"
+  ],
+  "title": "AnswerRecorded",
+  "type": "object"
+}

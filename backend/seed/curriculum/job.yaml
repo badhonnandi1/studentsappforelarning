@@ -1,0 +1,54 @@
+# Skeletons (top two levels) of the job tracks (TAX-02b). Draft until the curriculum team imports
+# full trees. The BCS list is the ten preliminary subjects; experts confirm before launch.
+tracks:
+  - code: bcs-preliminary
+    kind: job
+    name_bn: বিসিএস প্রিলিমিনারি
+    name_en: BCS Preliminary
+    sort: 210
+    levels: &job_levels
+      - {depth: 1, level_code: subject, name_bn: বিষয়, name_en: Subject}
+      - {depth: 2, level_code: topic, name_bn: টপিক, name_en: Topic}
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: bangla, bn: বাংলা ভাষা ও সাহিত্য, en: Bangla Language and Literature}
+          - {k: english, bn: ইংরেজি ভাষা ও সাহিত্য, en: English Language and Literature}
+          - {k: bangladesh-affairs, bn: বাংলাদেশ বিষয়াবলি, en: Bangladesh Affairs}
+          - {k: international-affairs, bn: আন্তর্জাতিক বিষয়াবলি, en: International Affairs}
+          - {k: geography, bn: ভূগোল পরিবেশ ও দুর্যোগ ব্যবস্থাপনা, en: Geography Environment and Disaster Management}
+          - {k: general-science, bn: সাধারণ বিজ্ঞান, en: General Science}
+          - {k: computer, bn: কম্পিউটার ও তথ্যপ্রযুক্তি, en: Computer and ICT}
+          - {k: math, bn: গাণিতিক যুক্তি, en: Mathematical Reasoning}
+          - {k: mental-ability, bn: মানসিক দক্ষতা, en: Mental Ability}
+          - {k: ethics, bn: নৈতিকতা মূল্যবোধ ও সুশাসন, en: Ethics Values and Good Governance}
+  - code: bank-jobs
+    kind: job
+    name_bn: ব্যাংক নিয়োগ
+    name_en: Bank Jobs
+    sort: 220
+    levels: *job_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}
+          - {k: math, bn: গণিত, en: Mathematics}
+          - {k: general-knowledge, bn: সাধারণ জ্ঞান, en: General Knowledge}
+          - {k: computer, bn: কম্পিউটার, en: Computer}
+  - code: primary-teacher
+    kind: job
+    name_bn: প্রাথমিক শিক্ষক নিয়োগ
+    name_en: Primary Teacher Recruitment
+    sort: 230
+    levels: *job_levels
+    versions:
+      - year: 2027
+        status: draft
+        nodes:
+          - {k: bangla, bn: বাংলা, en: Bangla}
+          - {k: english, bn: ইংরেজি, en: English}
+          - {k: math, bn: গণিত, en: Mathematics}
+          - {k: general-knowledge, bn: সাধারণ জ্ঞান, en: General Knowledge}
