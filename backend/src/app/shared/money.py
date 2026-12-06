@@ -43,7 +43,12 @@ def group_lakh(value: Decimal | int | str) -> str:
     return f"{sign}{','.join([*groups, tail])}.{cents}"
 
 
-def percent_of(amount: Decimal, pct: Decimal) -> Decimal:
+def taka(value: Decimal | int | str) -> str:
+    """1,25,000 or 1,250.50: lakh grouping, whole taka without the .00."""
+    return group_lakh(value).removesuffix(".00")
+
+
+def percent_of(amount: Decimal | int | str, pct: Decimal | int | str) -> Decimal:
     """A percentage of an amount, deliberately **not** quantized.
 
     Always wrap it: `quantize(percent_of(base, pct))`. It does not round itself
@@ -53,4 +58,4 @@ def percent_of(amount: Decimal, pct: Decimal) -> Decimal:
     (14,2) column is rounded half-even by Postgres, outside our rule entirely,
     so the wrap is not optional.
     """
-    return Decimal(amount) * Decimal(pct) / Decimal("100")
+    return _exact(amount) * _exact(pct) / Decimal("100")
